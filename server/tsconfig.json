@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "outDir": "dist",
+    "rootDir": "..",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "sourceMap": false,
+    "declaration": false,
+    "paths": {
+      "@locshare/protocol": ["../shared/src/index.ts"],
+      "@locshare/protocol/node": ["../shared/src/crypto/nodeSodium.ts"]
+    }
+  },
+  "include": ["src", "../shared/src"]
+}

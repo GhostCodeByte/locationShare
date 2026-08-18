@@ -1,0 +1,32 @@
+services:
+  relay:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: locationshare-relay:latest
+    container_name: locationshare-relay
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # Behind a reverse proxy, change this to "127.0.0.1:8443:8443".
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-8443}:8443"
+    volumes:
+      - relay-data:/data
+      # Direct TLS: put cert.pem/key.pem here and set TLS_* in .env
+      - ./certs:/certs:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+volumes:
+  relay-data:

@@ -1,0 +1,38 @@
+<!--
+  Merge into app/ios/LocationShare/Info.plist. See docs/NATIVE_SETUP.md.
+-->
+<dict>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Zeigt deinen Standort auf der Karte und teilt ihn Ende-zu-Ende-verschlüsselt mit deiner gekoppelten Person.</string>
+
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Damit dein Standort auch bei geschlossener App geteilt werden kann. Die Daten gehen ausschließlich verschlüsselt an deinen eigenen Server; niemand sonst kann sie lesen.</string>
+
+    <key>NSLocationTemporaryUsageDescriptionDictionary</key>
+    <dict>
+        <key>PreciseLocationRequired</key>
+        <string>Ohne genauen Standort wären die geteilten Positionen und die Kreise unbrauchbar.</string>
+    </dict>
+
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>location</string>
+        <string>fetch</string>
+    </array>
+
+    <!-- Keys are stored in the Keychain with ThisDeviceOnly, so exclude backups. -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <true/>
+    <key>ITSEncryptionExportComplianceCode</key>
+    <string><!-- fill in if you distribute through the App Store --></string>
+
+    <!--
+      App Transport Security stays at its strict default. Only add an exception
+      here if your relay runs plain HTTP inside a VPN.
+    -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+</dict>

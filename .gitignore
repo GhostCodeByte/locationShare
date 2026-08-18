@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+.env
+.env.local
+data/
+*.sqlite
+*.sqlite-*
+*.db
+
+# React Native / native build output
+app/android/.gradle/
+app/android/app/build/
+app/android/build/
+app/android/local.properties
+app/ios/Pods/
+app/ios/build/
+app/ios/*.xcworkspace/xcuserdata/
+app/.expo/
+*.keystore
+!debug.keystore
+*.mobileprovision
+*.p8
+*.p12

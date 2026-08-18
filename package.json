@@ -1,0 +1,22 @@
+{
+  "name": "locationshare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end encrypted location sharing for exactly two people, with a self-hosted zero-knowledge relay.",
+  "license": "MIT",
+  "workspaces": [
+    "shared",
+    "server"
+  ],
+  "scripts": {
+    "build": "npm run build -w @locshare/protocol && npm run build -w @locshare/server",
+    "test": "npm run test -w @locshare/protocol && npm run test -w @locshare/server",
+    "typecheck": "npm run typecheck -w @locshare/protocol && npm run typecheck -w @locshare/server",
+    "server:dev": "npm run dev -w @locshare/server",
+    "docker:up": "docker compose -f server/docker-compose.yml up --build -d",
+    "docker:down": "docker compose -f server/docker-compose.yml down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

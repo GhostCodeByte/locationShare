@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build relay image
+        run: docker build -f server/Dockerfile -t locationshare-relay:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name relay -p 8443:8443 -e LOG_LEVEL=silent locationshare-relay:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8443/health > /dev/null; then echo "healthy"; exit 0; fi
+            sleep 1
+          done
+          docker logs relay
+          exit 1

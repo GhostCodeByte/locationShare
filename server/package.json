@@ -1,0 +1,30 @@
+{
+  "name": "@locshare/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Zero-knowledge relay for LocationShare. Stores encrypted blobs, nothing else.",
+  "type": "commonjs",
+  "main": "dist/server/src/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/server/src/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "^10.2.1",
+    "@locshare/protocol": "*",
+    "better-sqlite3": "^11.7.0",
+    "fastify": "^5.2.0",
+    "libsodium-wrappers-sumo": "^0.7.15"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
