@@ -11,17 +11,14 @@ data/
 *.sqlite-*
 *.db
 
-# React Native / native build output
-app/android/.gradle/
-app/android/app/build/
-app/android/build/
-app/android/local.properties
-app/ios/Pods/
-app/ios/build/
-app/ios/*.xcworkspace/xcuserdata/
+# The native projects are generated, never committed. See docs/NATIVE_SETUP.md
+# and app/scripts/prepare-android.sh.
+app/android/
+app/ios/
 app/.expo/
+
+# Signing material
 *.keystore
-!debug.keystore
 *.mobileprovision
 *.p8
 *.p12

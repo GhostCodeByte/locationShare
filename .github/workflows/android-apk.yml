@@ -1,0 +1,119 @@
+name: Android APK
+
+# Manual only. An APK costs minutes of runner time and nothing about a push
+# needs one, so this never starts on its own.
+on:
+  workflow_dispatch:
+    inputs:
+      abis:
+        description: ABIs to compile. Fewer ABIs, shorter build.
+        type: choice
+        default: arm64-v8a
+        options:
+          - arm64-v8a
+          - arm64-v8a,armeabi-v7a
+          - armeabi-v7a,arm64-v8a,x86,x86_64
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # node_modules rather than just the npm cache: this skips the install as
+      # well as the download. The post-job save also picks up the C++ output
+      # that op-sqlite, libsodium and maplibre leave in their own directories,
+      # which is the slowest part of a cold build.
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@v4
+        with:
+          path: app/node_modules
+          key: app-modules-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        working-directory: app
+        run: npm ci
+
+      # Caches ~/.gradle, the Gradle build cache included, between runs.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # app/android/ is generated, never committed, and deliberately not cached:
+      # a stale native project could ship an outdated JS bundle in an APK that
+      # looks current. Regenerating costs well under a minute.
+      - name: Generate the native project
+        run: bash app/scripts/prepare-android.sh
+
+      - name: Install the NDK the project pins
+        run: |
+          ndk="$(grep -oP 'ndkVersion\s*=\s*"\K[^"]+' app/android/build.gradle)"
+          echo "Project pins NDK $ndk"
+          for pkg in "ndk;$ndk" "cmake;3.22.1"; do
+            dir="$ANDROID_HOME/${pkg/;//}"
+            if [ -d "$dir" ]; then
+              echo "already installed: $pkg"
+            else
+              yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$pkg" > /dev/null
+            fi
+          done
+
+      # The generated gradle.properties targets a laptop. A runner has more of
+      # everything, and duplicate keys later in the file win.
+      - name: Tune Gradle for the runner
+        run: |
+          cat >> app/android/gradle.properties <<'PROPS'
+
+          # Appended by .github/workflows/android-apk.yml
+          org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g
+          org.gradle.parallel=true
+          org.gradle.caching=true
+          PROPS
+
+      - name: Build the APK
+        working-directory: app/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures='${{ inputs.abis }}' --build-cache --no-daemon
+
+      - name: Describe the APK
+        id: apk
+        run: |
+          path="$(find app/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK built"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| ABIs | \`${{ inputs.abis }}\` |"
+            echo "| Size | $(du -h "$path" | cut -f1) |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo
+            echo "Signed with the React Native template's debug key. It installs on"
+            echo "a phone, it is not a store build."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: locationshare-apk-${{ github.sha }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+          # An APK is a zip already.
+          compression-level: 0

@@ -56,12 +56,14 @@ For a domain with HTTPS, or an IP on a VPN with certificate pinning, see
 ### 2. App
 
 ```bash
-cd app
-# generate and configure the native projects once:
-#   -> docs/NATIVE_SETUP.md
-npm install
-npm run android      # or: npm run ios
+npm install --prefix app
+bash app/scripts/prepare-android.sh   # generates app/android, see docs/NATIVE_SETUP.md
+npm run android --prefix app          # or: npm run ios --prefix app
 ```
+
+No Android toolchain at hand? The **Android APK** workflow builds one on a
+GitHub runner. Start it by hand from Actions and take the APK from the run's
+artifacts.
 
 ### 3. Pair
 
