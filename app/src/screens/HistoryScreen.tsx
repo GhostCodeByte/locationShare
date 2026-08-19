@@ -11,11 +11,11 @@ type RangeId = 'today' | 'yesterday' | '24h' | '7d' | 'custom';
 type SubjectId = 'me' | 'partner';
 
 const RANGES: Array<{ value: RangeId; label: string }> = [
-  { value: 'today', label: 'Heute' },
-  { value: 'yesterday', label: 'Gestern' },
-  { value: '24h', label: '24 Stunden' },
-  { value: '7d', label: '7 Tage' },
-  { value: 'custom', label: 'Benutzerdefiniert' },
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: '24h', label: '24 hours' },
+  { value: '7d', label: '7 days' },
+  { value: 'custom', label: 'Custom' },
 ];
 
 function rangeBounds(range: RangeId, customDays: number): { from: number; to: number } {
@@ -62,15 +62,15 @@ export function HistoryScreen() {
   return (
     <Screen>
       <Card>
-        <Title>Zeitraum</Title>
+        <Title>Period</Title>
         <Segmented options={RANGES} value={range} onChange={setRange} />
         {range === 'custom' && (
           <Segmented
             options={[
-              { value: '14', label: '14 Tage' },
-              { value: '30', label: '30 Tage' },
-              { value: '90', label: '90 Tage' },
-              { value: '365', label: '1 Jahr' },
+              { value: '14', label: '14 days' },
+              { value: '30', label: '30 days' },
+              { value: '90', label: '90 days' },
+              { value: '365', label: '1 year' },
             ]}
             value={String(customDays)}
             onChange={(v) => setCustomDays(Number(v))}
@@ -79,10 +79,10 @@ export function HistoryScreen() {
       </Card>
 
       <Card>
-        <Title>Wessen Verlauf</Title>
+        <Title>Whose history</Title>
         <Segmented
           options={[
-            { value: 'me', label: 'Ich' },
+            { value: 'me', label: 'Me' },
             { value: 'partner', label: 'Partner' },
           ]}
           value={subject}
@@ -91,30 +91,30 @@ export function HistoryScreen() {
       </Card>
 
       <Card>
-        <Title>Auswertung</Title>
+        <Title>Summary</Title>
         {loading ? (
-          <Body muted>Wird berechnet…</Body>
+          <Body muted>Calculating…</Body>
         ) : stats.points === 0 ? (
-          <Body muted>Keine Standortdaten in diesem Zeitraum.</Body>
+          <Body muted>No location data in this period.</Body>
         ) : (
           <>
-            <Row label="Distanz" value={formatDistance(stats.distanceM, units)} />
+            <Row label="Distance" value={formatDistance(stats.distanceM, units)} />
             <Divider />
-            <Row label="Start" value={stats.startTs ? new Date(stats.startTs).toLocaleString() : '–'} />
-            <Row label="Ende" value={stats.endTs ? new Date(stats.endTs).toLocaleString() : '–'} />
-            <Row label="Dauer" value={formatDuration(stats.durationMs)} />
+            <Row label="Start" value={stats.startTs ? new Date(stats.startTs).toLocaleString() : '-'} />
+            <Row label="End" value={stats.endTs ? new Date(stats.endTs).toLocaleString() : '-'} />
+            <Row label="Duration" value={formatDuration(stats.durationMs)} />
             <Divider />
-            <Row label="Ø Geschwindigkeit" value={formatSpeed(stats.avgSpeed, units)} />
-            <Row label="Höchstgeschwindigkeit" value={formatSpeed(stats.maxSpeed, units)} />
+            <Row label="Avg speed" value={formatSpeed(stats.avgSpeed, units)} />
+            <Row label="Top speed" value={formatSpeed(stats.maxSpeed, units)} />
             <Divider />
-            <Row label="Bewegungszeit" value={formatDuration(stats.movingMs)} />
-            <Row label="Stillstandszeit" value={formatDuration(stats.stationaryMs)} />
+            <Row label="Time moving" value={formatDuration(stats.movingMs)} />
+            <Row label="Time stationary" value={formatDuration(stats.stationaryMs)} />
             <Divider />
-            <Row label="Punkte" value={String(stats.points)} />
-            <Row label="Ø Genauigkeit" value={`±${Math.round(stats.avgAccuracy)} m`} />
-            <Row label="Größte Lücke" value={formatDuration(stats.maxGapMs)} />
+            <Row label="Points" value={String(stats.points)} />
+            <Row label="Avg accuracy" value={`±${Math.round(stats.avgAccuracy)} m`} />
+            <Row label="Largest gap" value={formatDuration(stats.maxGapMs)} />
             <Row
-              label="Qualität"
+              label="Quality"
               right={
                 <Text style={{ color: qualityColor(stats.quality, t), fontWeight: '600' }}>
                   {qualityLabel(stats.quality)}
@@ -128,12 +128,12 @@ export function HistoryScreen() {
       <Card>
         <Title>Export</Title>
         <Body muted>
-          Der Export erzeugt eine GPX-Datei auf diesem Gerät. Wohin sie geht, entscheidest du im Teilen-Dialog.
+          The export writes a GPX file on this device. You pick where it goes in the share sheet.
         </Body>
         <Button
-          title="GPX exportieren"
+          title="Export GPX"
           variant="secondary"
-          onPress={() => void exportGpx(fixes, `${subject === 'me' ? 'ich' : 'partner'}-${range}`)}
+          onPress={() => void exportGpx(fixes, `${subject === 'me' ? 'me' : 'partner'}-${range}`)}
         />
       </Card>
 
@@ -163,7 +163,7 @@ function formatDuration(ms: number): string {
 }
 
 const qualityLabel = (q: TrackStats['quality']) =>
-  ({ good: 'gut', fair: 'brauchbar', poor: 'lückenhaft', unknown: 'unbekannt' })[q];
+  ({ good: 'good', fair: 'fair', poor: 'patchy', unknown: 'unknown' })[q];
 
 const qualityColor = (q: TrackStats['quality'], t: { success: string; warning: string; danger: string; textMuted: string }) =>
   ({ good: t.success, fair: t.warning, poor: t.danger, unknown: t.textMuted })[q];

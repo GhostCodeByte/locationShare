@@ -17,24 +17,24 @@ type Sub = null | 'server' | 'pairing' | 'maps';
 
 const SEND_MODES: Array<{ value: SendMode; label: string }> = [
   { value: 'smart', label: 'Smart' },
-  { value: 'interval', label: 'Intervall' },
-  { value: 'movement', label: 'Bei Bewegung' },
-  { value: 'manual', label: 'Nur manuell' },
+  { value: 'interval', label: 'Interval' },
+  { value: 'movement', label: 'On movement' },
+  { value: 'manual', label: 'Manual only' },
 ];
 
 const RETENTION: Array<{ value: RetentionPolicy; label: string }> = [
-  { value: 'never', label: 'Nie' },
-  { value: '24h', label: '24 Stunden' },
-  { value: '7d', label: '7 Tage' },
-  { value: '30d', label: '30 Tage' },
-  { value: 'forever', label: 'Unbegrenzt' },
+  { value: 'never', label: 'Never' },
+  { value: '24h', label: '24 hours' },
+  { value: '7d', label: '7 days' },
+  { value: '30d', label: '30 days' },
+  { value: 'forever', label: 'Forever' },
 ];
 
 const PAUSE: Array<{ value: PauseDuration; label: string }> = [
-  { value: '15m', label: '15 Minuten' },
-  { value: '1h', label: '1 Stunde' },
-  { value: 'tomorrow', label: 'Bis morgen' },
-  { value: 'indefinite', label: 'Unbegrenzt' },
+  { value: '15m', label: '15 minutes' },
+  { value: '1h', label: '1 hour' },
+  { value: 'tomorrow', label: 'Until tomorrow' },
+  { value: 'indefinite', label: 'Indefinitely' },
 ];
 
 export function SettingsScreen() {
@@ -51,25 +51,25 @@ export function SettingsScreen() {
 
   const confirm = (title: string, message: string, run: () => Promise<void>) =>
     Alert.alert(title, message, [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Löschen', style: 'destructive', onPress: () => void run() },
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void run() },
     ]);
 
   return (
     <Screen>
       {/* --- sharing --------------------------------------------------- */}
       <Card>
-        <Title>Standortfreigabe</Title>
+        <Title>Location sharing</Title>
         <Body muted>
           {paused
-            ? 'Pausiert. Dein Partner sieht ausdrücklich „pausiert“ und keinen Verbindungsfehler.'
-            : 'Aktiv. Dein Partner sieht deinen Standort gemäß dem gewählten Sendemodus.'}
+            ? 'Paused. Your partner sees "paused", not a connection error.'
+            : 'Active. Your partner sees your location according to the selected send mode.'}
         </Body>
         {paused ? (
-          <Button title="Freigabe fortsetzen" onPress={() => void store.resume()} />
+          <Button title="Resume sharing" onPress={() => void store.resume()} />
         ) : (
           <>
-            <Body muted>Pausieren für:</Body>
+            <Body muted>Pause for:</Body>
             <Segmented
               options={PAUSE.map((p) => ({ value: p.value, label: p.label }))}
               value={'' as PauseDuration}
@@ -81,7 +81,7 @@ export function SettingsScreen() {
 
       {/* --- send mode -------------------------------------------------- */}
       <Card>
-        <Title>Sendemodus</Title>
+        <Title>Send mode</Title>
         <Segmented options={SEND_MODES} value={settings.send.mode} onChange={(mode) => void store.setSendConfig({ mode })} />
         {settings.send.mode === 'interval' && (
           <Segmented
@@ -99,22 +99,22 @@ export function SettingsScreen() {
         )}
         {settings.send.mode === 'smart' && (
           <Body muted>
-            Passt sich automatisch an: Stillstand selten, Gehen häufiger, Rad und Auto sehr häufig. Bei niedrigem Akku
-            wird deutlich sparsamer gesendet, beim Laden etwas häufiger.
+            Adjusts itself. Rarely while stationary, more often while walking, very often on a bike or in a car.
+            On a low battery it sends far less, while charging a little more.
           </Body>
         )}
       </Card>
 
       {/* --- pairing ------------------------------------------------------ */}
       <Card>
-        <Title>Kopplung</Title>
-        <Row label="Eigene Geräte-ID" value={settings.deviceId ?? '–'} />
-        <Row label="Schlüssel-Kürzel" value={store.identityTag ?? '–'} />
-        <Row label="Partner" value={settings.partnerDeviceId ?? 'nicht gekoppelt'} />
+        <Title>Pairing</Title>
+        <Row label="Own device ID" value={settings.deviceId ?? '-'} />
+        <Row label="Key tag" value={store.identityTag ?? '-'} />
+        <Row label="Partner" value={settings.partnerDeviceId ?? 'not paired'} />
         {settings.safetyNumber && (
           <>
             <Divider />
-            <Body muted>Sicherheitsnummer (muss auf beiden Geräten identisch sein):</Body>
+            <Body muted>Safety number (has to be identical on both phones):</Body>
             <Mono>{settings.safetyNumber}</Mono>
             <Text style={{ fontSize: 26, letterSpacing: 4 }}>{settings.sasEmoji.join(' ')}</Text>
           </>
@@ -122,73 +122,72 @@ export function SettingsScreen() {
         <Divider />
         {settings.partnerDeviceId ? (
           <Button
-            title="Kopplung entfernen"
+            title="Remove pairing"
             variant="danger"
             onPress={() =>
               confirm(
-                'Kopplung entfernen',
-                'Schlüssel, Partnerverlauf und die Verbindung auf dem Server werden gelöscht. Eine automatische Wiederverbindung ist danach nicht möglich – ihr müsst neu koppeln.',
+                'Remove pairing',
+                'This deletes the keys, the partner history, and the link on the server. There is no automatic reconnect afterwards, you have to pair again.',
                 store.unpair,
               )
             }
           />
         ) : (
-          <Button title="Gerät koppeln" onPress={() => setSub('pairing')} />
+          <Button title="Pair a device" onPress={() => setSub('pairing')} />
         )}
       </Card>
 
       {/* --- server -------------------------------------------------------- */}
       <Card>
         <Title>Server</Title>
-        <Row label="Adresse" value={settings.server.baseUrl || '– keiner –'} />
-        <Row label="Pinning" value={settings.server.pinnedFingerprints.length > 0 ? 'aktiv' : 'aus'} />
-        <Button title="Server einrichten" variant="secondary" onPress={() => setSub('server')} />
+        <Row label="Address" value={settings.server.baseUrl || '- none -'} />
+        <Row label="Pinning" value={settings.server.pinnedFingerprints.length > 0 ? 'on' : 'off'} />
+        <Button title="Set up server" variant="secondary" onPress={() => setSub('server')} />
       </Card>
 
       {/* --- retention ------------------------------------------------------- */}
       <Card>
-        <Title>Lokale Aufbewahrung</Title>
+        <Title>Local retention</Title>
         <Body muted>
-          Wie lange Standortdaten auf diesem Gerät bleiben. Der Server speichert unabhängig davon nur kurz und nur
-          verschlüsselt.
+          How long location data stays on this phone. Either way the server keeps it briefly and only encrypted.
         </Body>
         <Segmented options={RETENTION} value={settings.retention} onChange={(v) => void store.setRetention(v)} />
       </Card>
 
       {/* --- data ------------------------------------------------------------- */}
       <Card>
-        <Title>Daten verwalten</Title>
+        <Title>Manage data</Title>
         <Button
-          title="Eigene Route löschen"
+          title="Delete own track"
           variant="secondary"
-          onPress={() => confirm('Eigene Route löschen', 'Alle eigenen Standortpunkte auf diesem Gerät löschen?', store.deleteOwnTrack)}
+          onPress={() => confirm('Delete own track', 'Delete every location point of your own on this phone?', store.deleteOwnTrack)}
         />
         <Button
-          title="Partnerroute löschen"
+          title="Delete partner track"
           variant="secondary"
-          onPress={() => confirm('Partnerroute löschen', 'Alle empfangenen Standortpunkte löschen?', store.deletePartnerTrack)}
+          onPress={() => confirm('Delete partner track', 'Delete every received location point?', store.deletePartnerTrack)}
         />
         <Button
-          title="Alle Standortdaten löschen"
+          title="Delete all location data"
           variant="danger"
           onPress={() =>
-            confirm('Alle Standortdaten löschen', 'Eigene und Partner-Punkte sowie Kreis-Zustände werden gelöscht.', store.deleteAllLocationData)
+            confirm('Delete all location data', 'This deletes your points, your partner\'s points, and the circle states.', store.deleteAllLocationData)
           }
         />
         <Divider />
-        <Button title="Karten-Downloads verwalten" variant="secondary" onPress={() => setSub('maps')} />
+        <Button title="Manage map downloads" variant="secondary" onPress={() => setSub('maps')} />
       </Card>
 
       {/* --- notifications ------------------------------------------------------- */}
       <Card>
-        <Title>Benachrichtigungen</Title>
+        <Title>Notifications</Title>
         <ToggleRow
-          label="Ortsnamen auf dem Sperrbildschirm verbergen"
+          label="Hide place names on the lock screen"
           value={settings.privacyNotifications}
           onChange={store.togglePrivacyNotifications}
         />
         <ToggleRow
-          label="Warnen, wenn Partner länger offline"
+          label="Warn when the partner is offline for a while"
           value={settings.notifyPartnerOffline}
           onChange={(v) => {
             patchSettings({ notifyPartnerOffline: v });
@@ -206,7 +205,7 @@ export function SettingsScreen() {
           />
         )}
         <ToggleRow
-          label="Warnen, wenn Server nicht erreichbar"
+          label="Warn when the server is unreachable"
           value={settings.notifyServerUnreachable}
           onChange={(v) => {
             patchSettings({ notifyServerUnreachable: v });
@@ -214,7 +213,7 @@ export function SettingsScreen() {
           }}
         />
         <ToggleRow
-          label="Erinnerung, wenn Freigabe pausiert ist"
+          label="Remind me while sharing is paused"
           value={settings.notifySharingPaused}
           onChange={(v) => {
             patchSettings({ notifySharingPaused: v });
@@ -225,20 +224,20 @@ export function SettingsScreen() {
 
       {/* --- appearance ------------------------------------------------------------ */}
       <Card>
-        <Title>Darstellung</Title>
+        <Title>Appearance</Title>
         <Segmented
           options={[
             { value: 'system', label: 'System' },
-            { value: 'light', label: 'Hell' },
-            { value: 'dark', label: 'Dunkel' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
           ]}
           value={settings.theme}
           onChange={(v) => store.setTheme(v as typeof settings.theme)}
         />
         <Divider />
-        <Body muted>Farbe „Ich"</Body>
+        <Body muted>Colour for "me"</Body>
         <ColorPicker value={settings.colors.me} onChange={(me) => store.setColors({ me, meRoute: me })} />
-        <Body muted>Farbe „Partner"</Body>
+        <Body muted>Colour for "partner"</Body>
         <ColorPicker
           value={settings.colors.partner}
           onChange={(partner) => store.setColors({ partner, partnerRoute: partner })}
@@ -259,34 +258,34 @@ export function SettingsScreen() {
 
       {/* --- permissions --------------------------------------------------------------- */}
       <Card>
-        <Title>Berechtigungen</Title>
+        <Title>Permissions</Title>
         <Body muted>
-          Für Hintergrund-Tracking braucht Android „Standort immer zulassen" und zeigt dauerhaft eine
-          Benachrichtigung an. Das ist Absicht: einen versteckten Tracking-Modus gibt es nicht.
+          Background tracking needs "Allow location all the time" on Android, and it keeps a notification on screen
+          the whole time. That is deliberate. There is no hidden tracking mode.
         </Body>
-        <Button title="Standort erlauben" variant="secondary" onPress={() => void requestForegroundPermission()} />
-        <Button title="Hintergrund erlauben" variant="secondary" onPress={() => void requestBackgroundPermission()} />
-        <Button title="Benachrichtigungen erlauben" variant="secondary" onPress={() => void requestNotificationPermission()} />
+        <Button title="Allow location" variant="secondary" onPress={() => void requestForegroundPermission()} />
+        <Button title="Allow background" variant="secondary" onPress={() => void requestBackgroundPermission()} />
+        <Button title="Allow notifications" variant="secondary" onPress={() => void requestNotificationPermission()} />
       </Card>
 
       {/* --- danger zone ----------------------------------------------------------------- */}
       <Card>
-        <Title>Zurücksetzen</Title>
+        <Title>Reset</Title>
         <Body muted>
-          Löscht Identität, Schlüssel, Verlauf, Kreise und die Registrierung auf dem Server. Danach verhält sich die
-          App wie frisch installiert.
+          Deletes the identity, the keys, the history, the circles, and the registration on the server. Afterwards the
+          app behaves like a fresh install.
         </Body>
         <Button
-          title="App vollständig zurücksetzen"
+          title="Reset the app completely"
           variant="danger"
           onPress={() =>
-            confirm('Alles zurücksetzen', 'Alle Schlüssel und Daten werden unwiderruflich gelöscht.', store.factoryReset)
+            confirm('Reset everything', 'Every key and all data will be deleted for good.', store.factoryReset)
           }
         />
       </Card>
 
       <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-        <Text style={{ color: t.textMuted, fontSize: 12 }}>LocationShare · Ende-zu-Ende-verschlüsselt</Text>
+        <Text style={{ color: t.textMuted, fontSize: 12 }}>LocationShare · end-to-end encrypted</Text>
       </View>
     </Screen>
   );

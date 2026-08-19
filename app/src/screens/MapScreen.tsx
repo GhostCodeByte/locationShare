@@ -61,7 +61,7 @@ export function MapScreen() {
     setSending(true);
     const res = await sendNow();
     setSending(false);
-    if (!res.ok) Alert.alert('Nicht gesendet', res.reason ?? 'Unbekannter Fehler');
+    if (!res.ok) Alert.alert('Not sent', res.reason ?? 'Unknown error');
   }, [sendNow]);
 
   const lineOf = (fixes: LocationFix[]) => ({
@@ -120,7 +120,7 @@ export function MapScreen() {
 
         {ownFix && (
           <MapLibreGL.MarkerView id="me" coordinate={[ownFix.lon, ownFix.lat]}>
-            <Pressable onPress={() => setSelected({ fix: ownFix, label: 'Mein Standort' })}>
+            <Pressable onPress={() => setSelected({ fix: ownFix, label: 'My location' })}>
               <Dot color={settings.colors.me} />
             </Pressable>
           </MapLibreGL.MarkerView>
@@ -138,13 +138,13 @@ export function MapScreen() {
       <StatusBanner />
 
       <View style={[styles.controls, { backgroundColor: t.card, borderColor: t.border }]}>
-        <ControlButton label="Ich" color={settings.colors.me} onPress={() => centerOn(ownFix)} />
+        <ControlButton label="Me" color={settings.colors.me} onPress={() => centerOn(ownFix)} />
         <ControlButton label="Partner" color={settings.colors.partner} onPress={() => centerOn(partner.lastFix)} />
-        <ControlButton label="Beide" color={t.textMuted} onPress={showBoth} />
+        <ControlButton label="Both" color={t.textMuted} onPress={showBoth} />
       </View>
 
       <View style={styles.sendNow}>
-        <Button title="Standort jetzt senden" onPress={handleSendNow} busy={sending} />
+        <Button title="Send location now" onPress={handleSendNow} busy={sending} />
       </View>
 
       {selected && (

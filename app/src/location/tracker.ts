@@ -135,12 +135,12 @@ class Tracker {
   private foregroundText(): string {
     const settings = getSettings();
     const mode = {
-      interval: `alle ${Math.round(settings.send.intervalSeconds / 60)} min`,
-      movement: 'bei Bewegung',
-      manual: 'nur manuell',
-      smart: 'Smart-Modus',
+      interval: `every ${Math.round(settings.send.intervalSeconds / 60)} min`,
+      movement: 'on movement',
+      manual: 'manual only',
+      smart: 'smart mode',
     }[settings.send.mode];
-    return `Aktiv (${mode})`;
+    return `Active (${mode})`;
   }
 
   private async toFix(position: GeoPosition, manual = false): Promise<LocationFix> {
@@ -198,14 +198,14 @@ class Tracker {
     for (const l of this.listeners) l.onFix?.(fix, sent);
   }
 
-  /** "Standort jetzt senden" - one high accuracy fix, uploaded immediately. */
+  /** "Send location now" - one high accuracy fix, uploaded immediately. */
   async sendNow(): Promise<{ ok: boolean; reason?: string }> {
     const settings = getSettings();
     if (isPaused({ paused: settings.paused, pausedUntil: settings.pausedUntil })) {
-      return { ok: false, reason: 'Standortfreigabe ist pausiert.' };
+      return { ok: false, reason: 'Location sharing is paused.' };
     }
     const level = await currentPermissionLevel();
-    if (level === 'denied') return { ok: false, reason: 'Keine Standortberechtigung.' };
+    if (level === 'denied') return { ok: false, reason: 'No location permission.' };
 
     return new Promise((resolve) => {
       Geolocation.getCurrentPosition(

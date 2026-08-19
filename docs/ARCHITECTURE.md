@@ -1,95 +1,93 @@
-# Architektur
+# Architecture
 
 ```
 ┌────────────────────┐            ┌────────────────────┐
-│   Telefon A        │            │   Telefon B        │
+│   Phone A          │            │   Phone B          │
 │                    │            │                    │
-│  OS-Keystore       │            │  OS-Keystore       │
-│   · Identity-Seed  │            │   · Identity-Seed  │
-│   · Root-Key       │            │   · Root-Key       │
-│   · DB-Key         │            │   · DB-Key         │
+│  OS keystore       │            │  OS keystore       │
+│   · identity seed  │            │   · identity seed  │
+│   · root key       │            │   · root key       │
+│   · DB key         │            │   · DB key         │
 │                    │            │                    │
-│  SQLCipher-DB      │            │  SQLCipher-DB      │
-│   · eigene Fixes   │            │   · eigene Fixes   │
-│   · Partner-Fixes  │            │   · Partner-Fixes  │
-│   · Kreise         │            │   · Kreise         │
+│  SQLCipher DB      │            │  SQLCipher DB      │
+│   · own fixes      │            │   · own fixes      │
+│   · partner fixes  │            │   · partner fixes  │
+│   · circles        │            │   · circles        │
 └─────────┬──────────┘            └──────────┬─────────┘
-          │  AEAD-Blob                       │  AEAD-Blob
+          │  AEAD blob                       │  AEAD blob
           │  (XChaCha20-Poly1305)            │
           ▼                                  ▼
        ┌───────────────────────────────────────────┐
        │   Relay (Docker, Node + SQLite)           │
-       │   speichert: Ciphertext, Absender,        │
-       │   Empfänger, Zeitstempel, TTL             │
-       │   speichert nicht: alles andere           │
+       │   stores: ciphertext, sender,             │
+       │   recipient, timestamp, TTL               │
+       │   stores nothing else                     │
        └───────────────────────────────────────────┘
 ```
 
-## Drei Pakete
+## Three packages
 
-| Paket | Inhalt |
+| Package | Contents |
 | --- | --- |
-| `shared/` | Krypto, Protokolltypen, Sendepolitik, Geofence-Logik, Statistik, GPX — reines TypeScript ohne Plattformabhängigkeiten |
-| `server/` | Fastify-Relay, SQLite, Docker |
+| `shared/` | Crypto, protocol types, send policy, geofence logic, statistics, GPX. Plain TypeScript with no platform dependencies |
+| `server/` | Fastify relay, SQLite, Docker |
 | `app/` | React Native (Android + iOS) |
 
-`shared/` ist der Schlüssel zur Testbarkeit: Der sicherheitskritische Code hängt
-nur von einem schmalen libsodium-Interface ab
-([`SodiumAdapter`](../shared/src/crypto/sodium.ts)). In Node registriert die
-Testsuite `libsodium-wrappers-sumo`, auf dem Telefon `react-native-libsodium` —
-derselbe Code, zwei Backends. `npm test` deckt damit genau die Logik ab, die
-später auf dem Gerät läuft.
+`shared/` is what makes the project testable. The security-critical code depends
+only on a narrow libsodium interface
+([`SodiumAdapter`](../shared/src/crypto/sodium.ts)). Under Node the test suite
+registers `libsodium-wrappers-sumo`, on the phone it is
+`react-native-libsodium`. Same code, two backends. So `npm test` covers exactly
+the logic that later runs on the device.
 
-## Datenfluss eines Standort-Updates
+## Data flow of a location update
 
-1. `Geolocation.watchPosition` liefert eine Position.
-2. `tracker` baut daraus einen `LocationFix` (inkl. Akku und Bewegungsklasse).
-3. `decideSend()` entscheidet anhand von Modus, Bewegung, Akku und
-   Mindestabstand, ob gesendet wird — reine Funktion, vollständig getestet.
-4. Der Fix wird lokal gespeichert (falls Aufbewahrung ≠ *nie*) und **immer**
-   lokal gegen die Kreise geprüft.
-5. `sealMessage()` verschlüsselt den Payload mit dem Sitzungsschlüssel der
-   aktuellen Epoche.
-6. `RelayClient` lädt den Blob hoch. Scheitert das, landet er in der lokalen
-   Outbox und wird beim nächsten Erfolg als `backlog` nachgereicht.
-7. Der Partner holt ihn per Long Poll, prüft Replay-Fenster und Zeitstempel,
-   entschlüsselt, speichert und wertet seine eigenen Kreise aus.
-8. Der Partner bestätigt — der Server löscht den Blob sofort.
+1. `Geolocation.watchPosition` reports a position.
+2. `tracker` turns it into a `LocationFix`, including battery and motion class.
+3. `decideSend()` weighs mode, motion, battery, and minimum distance to decide
+   whether to send. It is a pure function and fully tested.
+4. The phone stores the fix locally (unless retention is *never*) and **always**
+   checks it against the circles locally.
+5. `sealMessage()` encrypts the payload with the session key of the current
+   epoch.
+6. `RelayClient` uploads the blob. If that fails, the blob goes into the local
+   outbox and rides along as `backlog` on the next successful send.
+7. The partner fetches it via long poll, checks the replay window and the
+   timestamp, decrypts, stores, and evaluates its own circles.
+8. The partner acknowledges, and the server deletes the blob immediately.
 
-## Hintergrundbetrieb
+## Running in the background
 
-* **Android:** notifee-Foreground-Service mit `foregroundServiceType=location`
-  und dauerhaft sichtbarer Benachrichtigung. Der Service-Task hält den Long Poll
-  offen.
+* **Android:** a notifee foreground service with
+  `foregroundServiceType=location` and a permanently visible notification. The
+  service task keeps the long poll open.
 * **iOS:** `UIBackgroundModes: location` plus
-  `showsBackgroundLocationIndicator`, sodass der Statusindikator sichtbar
-  bleibt.
+  `showsBackgroundLocationIndicator`, so the status indicator stays visible.
 
-Es gibt keinen Codepfad, der ohne diese sichtbaren Anzeigen trackt.
+No code path tracks without those visible indicators.
 
-## Akkustrategie
+## Battery strategy
 
-Long Polling statt Polling im Sekundentakt; `distanceFilter` und Sample-Intervall
-folgen dem gewählten Modus. Im Smart-Modus:
+Long polling replaces per-second polling, and `distanceFilter` and the sample
+interval follow the selected mode. In smart mode:
 
-| Zustand | Basisintervall |
+| State | Base interval |
 | --- | --- |
-| Stillstand | 15 min |
-| Gehen | 90 s |
-| Laufen | 60 s |
-| Fahrrad | 30 s |
-| Auto | 20 s |
+| Stationary | 15 min |
+| Walking | 90 s |
+| Running | 60 s |
+| Cycling | 30 s |
+| Driving | 20 s |
 
-Multipliziert mit einem Akkufaktor: ≤ 5 % → ×6, ≤ 10 % → ×4, ≤ 20 % → ×2,5,
-≤ 35 % → ×1,5, beim Laden ×0,8. Zusätzlich gibt es eine harte Untergrenze
-(20 s) und eine Obergrenze (30 min, danach Keepalive), und eine deutliche
-Ortsveränderung sendet sofort. Alle Werte stehen in
-[`shared/src/geo/sendPolicy.ts`](../shared/src/geo/sendPolicy.ts) und sind
-getestet.
+Multiply that by a battery factor: ≤ 5 % → ×6, ≤ 10 % → ×4, ≤ 20 % → ×2.5,
+≤ 35 % → ×1.5, and ×0.8 while charging. On top of that sit a hard floor (20 s)
+and a ceiling (30 min, keepalive after that), and a large change in position
+sends right away. All the numbers live in
+[`shared/src/geo/sendPolicy.ts`](../shared/src/geo/sendPolicy.ts) and are
+tested.
 
-## Was bewusst fehlt
+## What is deliberately missing
 
-Keine Accounts, keine Telefonnummern, keine Gruppen, kein Chat, keine Web-App,
-kein Admin-Dashboard, keine Analytics, keine Crash-Reporter, keine Push-Dienste.
-Jede dieser Funktionen würde entweder Metadaten erzeugen oder die Angriffsfläche
-vergrößern.
+No accounts, no phone numbers, no groups, no chat, no web app, no admin
+dashboard, no analytics, no crash reporters, no push services. Each of those
+would either produce metadata or widen the attack surface.

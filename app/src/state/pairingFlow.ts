@@ -48,7 +48,7 @@ export class PairingError extends Error {}
 export async function startPairing(targetDeviceId: string): Promise<InitiatorSession> {
   const identity = await loadIdentity();
   const settings = getSettings();
-  if (!settings.deviceId) throw new PairingError('Gerät ist noch nicht beim Server registriert.');
+  if (!settings.deviceId) throw new PairingError('This device is not registered with the server yet.');
 
   const code = generatePairingCode();
   const pairingNonce = generatePairingNonce();
@@ -92,11 +92,11 @@ export async function fetchPendingPairing(): Promise<ResponderSession | null> {
  * attacker guess it.
  */
 export async function acceptPairing(session: ResponderSession, codeInput: string): Promise<PairingSecrets> {
-  if (!isValidPairingCode(codeInput)) throw new PairingError('Der Code hat ein ungültiges Format.');
+  if (!isValidPairingCode(codeInput)) throw new PairingError('That code has an invalid format.');
   const code = normalisePairingCode(codeInput);
   const identity = await loadIdentity();
   const settings = getSettings();
-  if (!settings.deviceId) throw new PairingError('Gerät ist noch nicht beim Server registriert.');
+  if (!settings.deviceId) throw new PairingError('This device is not registered with the server yet.');
 
   const codeKey = derivePairingCodeKey(code, session.pairingNonce);
 
@@ -107,13 +107,13 @@ export async function acceptPairing(session: ResponderSession, codeInput: string
     const left = await sync.getClient().pairAttemptFailed(session.pairingId).catch(() => ({ attemptsLeft: 0 }));
     throw new PairingError(
       left.attemptsLeft > 0
-        ? `Code falsch. Noch ${left.attemptsLeft} Versuche.`
-        : 'Zu viele Fehlversuche. Die Kopplung wurde abgebrochen.',
+        ? `Wrong code. ${left.attemptsLeft} attempts left.`
+        : 'Too many failed attempts. The pairing was cancelled.',
     );
   }
 
   if (peer.deviceId !== session.fromDeviceId) {
-    throw new PairingError('Die Geräte-ID im verschlüsselten Paket passt nicht zum Absender.');
+    throw new PairingError('The device ID in the encrypted packet does not match the sender.');
   }
 
   const sealedAccept = sealPairingIdentity('accept', codeKey, session.pairingNonce, identity, settings.deviceId);
@@ -130,17 +130,17 @@ export async function awaitAcceptance(session: InitiatorSession): Promise<Pairin
   const codeKey = derivePairingCodeKey(session.code, session.pairingNonce);
   const status = await sync.getClient().pairStatus(session.pairingId);
 
-  if (status.state === 'expired') throw new PairingError('Die Kopplungsanfrage ist abgelaufen.');
+  if (status.state === 'expired') throw new PairingError('The pairing request has expired.');
   if (!status.sealedAccept) throw new PairingError('pending');
 
   let peer;
   try {
     peer = openPairingIdentity('accept', codeKey, session.pairingNonce, status.sealedAccept);
   } catch {
-    throw new PairingError('Die Antwort konnte nicht entschlüsselt werden. Kopplung abbrechen und neu starten.');
+    throw new PairingError('The response could not be decrypted. Cancel the pairing and start over.');
   }
   if (peer.deviceId !== status.targetDeviceId) {
-    throw new PairingError('Die Geräte-ID im verschlüsselten Paket passt nicht zum Empfänger.');
+    throw new PairingError('The device ID in the encrypted packet does not match the recipient.');
   }
 
   const secrets = derivePairingSecrets(identity, peer.pub, codeKey);
@@ -161,7 +161,7 @@ function stashPeer(secrets: PairingSecrets, peerDeviceId: string): void {
  * This is the moment the pairing becomes permanent.
  */
 export async function confirmPairing(pairingId: string): Promise<boolean> {
-  if (!pendingSecrets || !pendingPeerDeviceId) throw new PairingError('Kein offener Kopplungsvorgang.');
+  if (!pendingSecrets || !pendingPeerDeviceId) throw new PairingError('No pairing in progress.');
   const res = await sync.getClient().pairConfirm(pairingId);
 
   await saveRootKey(pendingSecrets.rootKey);

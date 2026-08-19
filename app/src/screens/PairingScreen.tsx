@@ -91,7 +91,7 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
       setInitiator(session);
       setStep('initiator-waiting');
     } catch (err) {
-      Alert.alert('Kopplung fehlgeschlagen', translate((err as Error).message));
+      Alert.alert('Pairing failed', translate((err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -107,7 +107,7 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
       setStep('verify');
     } catch (err) {
       setNote((err as Error).message);
-      if ((err as Error).message.includes('abgebrochen')) {
+      if ((err as Error).message.includes('cancelled')) {
         setResponder(null);
         setStep('idle');
       }
@@ -126,7 +126,7 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
       if (paired) {
         setStep('done');
       } else {
-        setNote('Warte darauf, dass der Partner die Sicherheitsnummer ebenfalls bestätigt…');
+        setNote('Waiting for your partner to confirm the safety number too…');
         const timer = setInterval(() => {
           void (async () => {
             const done = await confirmPairing(pairingId).catch(() => false);
@@ -139,7 +139,7 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
         }, 3000);
       }
     } catch (err) {
-      Alert.alert('Bestätigung fehlgeschlagen', translate((err as Error).message));
+      Alert.alert('Confirmation failed', translate((err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -160,69 +160,69 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
     <Screen>
       {intro}
       <Card>
-        <Title>Deine Geräte-ID</Title>
-        <Mono>{settings.deviceId ?? '– noch nicht registriert –'}</Mono>
+        <Title>Your device ID</Title>
+        <Mono>{settings.deviceId ?? '- not registered yet -'}</Mono>
         <Body muted>
-          Diese ID gibt dein Partner auf seinem Gerät ein. Sie ist zufällig und verrät nichts über dich.
+          Your partner types this ID into their phone. It is random and says nothing about you.
         </Body>
       </Card>
 
       {step === 'idle' && (
         <Card>
-          <Title>Kopplung starten</Title>
-          <Body muted>Gib die Geräte-ID des anderen Telefons ein. Warte alternativ auf dessen Anfrage.</Body>
+          <Title>Start pairing</Title>
+          <Body muted>Enter the other phone's device ID, or wait for its request to arrive.</Body>
           <Field
-            label="Geräte-ID des Partners"
+            label="Partner's device ID"
             value={targetId}
             onChangeText={setTargetId}
             placeholder="ABCDE-12345"
             autoCapitalize="characters"
           />
-          <Button title="Anfrage senden" onPress={() => void begin()} busy={busy} disabled={targetId.length < 10} />
+          <Button title="Send request" onPress={() => void begin()} busy={busy} disabled={targetId.length < 10} />
         </Card>
       )}
 
       {step === 'initiator-waiting' && initiator && (
         <Card>
-          <Title>Code auf dem anderen Gerät eingeben</Title>
+          <Title>Enter this code on the other phone</Title>
           <View style={{ alignItems: 'center', paddingVertical: 12 }}>
             <Text style={{ color: t.accent, fontSize: 30, fontWeight: '700', letterSpacing: 4 }}>
               {initiator.formattedCode}
             </Text>
           </View>
           <Body muted>
-            Sag den Code persönlich durch oder nutze einen Kanal, dem du vertraust. Der Server kennt ihn nicht und kann
-            die Kopplung deshalb nicht mitlesen.
+            Say the code out loud in person, or use a channel you trust. The server never learns it, so it cannot
+            read along during pairing.
           </Body>
-          <Body muted>Gültig bis {new Date(initiator.expiresAt).toLocaleTimeString()}.</Body>
+          <Body muted>Valid until {new Date(initiator.expiresAt).toLocaleTimeString()}.</Body>
           {note && <Body style={{ color: t.warning }}>{note}</Body>}
-          <Button title="Abbrechen" variant="secondary" onPress={() => void abort()} />
+          <Button title="Cancel" variant="secondary" onPress={() => void abort()} />
         </Card>
       )}
 
       {step === 'responder-code' && responder && (
         <Card>
-          <Title>Kopplungsanfrage von {responder.fromDeviceId}</Title>
-          <Body muted>Gib den Code ein, der auf dem anderen Gerät angezeigt wird.</Body>
+          <Title>Pairing request from {responder.fromDeviceId}</Title>
+          <Body muted>Enter the code shown on the other phone.</Body>
           <Field
-            label="Kopplungscode"
+            label="Pairing code"
             value={codeInput}
             onChangeText={setCodeInput}
             placeholder="ABCDE-FGH12"
             autoCapitalize="characters"
           />
           {note && <Body style={{ color: t.danger }}>{note}</Body>}
-          <Button title="Bestätigen" onPress={() => void submitCode()} busy={busy} />
-          <Button title="Ablehnen" variant="secondary" onPress={() => void abort()} />
+          <Button title="Confirm" onPress={() => void submitCode()} busy={busy} />
+          <Button title="Reject" variant="secondary" onPress={() => void abort()} />
         </Card>
       )}
 
       {step === 'verify' && secrets && (
         <Card>
-          <Title>Sicherheitsnummer vergleichen</Title>
+          <Title>Compare the safety number</Title>
           <Body>
-            Beide Geräte müssen exakt dieselbe Nummer und dieselben Symbole anzeigen. Stimmen sie nicht überein, hört
-            jemand mit - dann nicht bestätigen.
+            Both phones have to show exactly the same number and the same symbols. If they differ, someone is
+            listening in - do not confirm.
           </Body>
           <View style={{ paddingVertical: 10, gap: 10 }}>
             <Text style={{ color: t.text, fontFamily: 'monospace', fontSize: 18, lineHeight: 28, letterSpacing: 1 }}>
@@ -232,19 +232,18 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
           </View>
           <Divider />
           {note && <Body muted>{note}</Body>}
-          <Button title="Stimmt überein – koppeln" onPress={() => void confirm()} busy={busy} />
-          <Button title="Stimmt nicht – abbrechen" variant="danger" onPress={() => void abort()} />
+          <Button title="They match, pair now" onPress={() => void confirm()} busy={busy} />
+          <Button title="They differ, cancel" variant="danger" onPress={() => void abort()} />
         </Card>
       )}
 
       {step === 'done' && (
         <Card>
-          <Title>Gekoppelt</Title>
+          <Title>Paired</Title>
           <Body>
-            Ihr teilt jetzt Ende-zu-Ende-verschlüsselt. Die Sicherheitsnummer findest du jederzeit in den
-            Einstellungen.
+            You are now sharing end-to-end encrypted. The safety number stays available in the settings.
           </Body>
-          {onClose && <Button title="Fertig" onPress={onClose} />}
+          {onClose && <Button title="Done" onPress={onClose} />}
         </Card>
       )}
     </Screen>
@@ -253,12 +252,12 @@ export function PairingScreen({ onClose, intro }: { onClose?: () => void; intro?
 
 function translate(code: string): string {
   const map: Record<string, string> = {
-    'unknown-device': 'Diese Geräte-ID ist auf dem Server nicht bekannt.',
-    'already-paired': 'Dieses Gerät ist bereits gekoppelt. Zuerst die alte Kopplung entfernen.',
-    'target-already-paired': 'Das andere Gerät ist bereits mit jemandem gekoppelt.',
-    'cannot-pair-with-self': 'Das ist deine eigene Geräte-ID.',
-    'too-many-open-pairings': 'Zu viele offene Anfragen. Kurz warten und erneut versuchen.',
-    'pairing-expired': 'Die Anfrage ist abgelaufen.',
+    'unknown-device': 'The server does not know this device ID.',
+    'already-paired': 'This device is already paired. Remove the old pairing first.',
+    'target-already-paired': 'The other device is already paired with someone.',
+    'cannot-pair-with-self': 'That is your own device ID.',
+    'too-many-open-pairings': 'Too many open requests. Wait a moment and try again.',
+    'pairing-expired': 'The request has expired.',
   };
   return map[code] ?? code;
 }

@@ -26,7 +26,7 @@ export interface MapRegion {
 
 export const GLOBAL_BASE: MapRegion = {
   id: 'global-base',
-  name: 'Weltkarte (grob)',
+  name: 'World map (coarse)',
   bounds: [
     [-180, -85],
     [180, 85],
@@ -38,18 +38,18 @@ export const GLOBAL_BASE: MapRegion = {
 
 /** Country packs. Bounding boxes are intentionally generous. */
 export const COUNTRY_PACKS: MapRegion[] = [
-  { id: 'de', name: 'Deutschland', bounds: [[5.8, 47.2], [15.1, 55.1]], minZoom: 6, maxZoom: 14, approxMb: 480 },
-  { id: 'at', name: 'Österreich', bounds: [[9.5, 46.3], [17.2, 49.1]], minZoom: 6, maxZoom: 14, approxMb: 150 },
-  { id: 'ch', name: 'Schweiz', bounds: [[5.9, 45.8], [10.5, 47.9]], minZoom: 6, maxZoom: 14, approxMb: 120 },
-  { id: 'nl', name: 'Niederlande', bounds: [[3.3, 50.7], [7.3, 53.6]], minZoom: 6, maxZoom: 14, approxMb: 130 },
-  { id: 'fr', name: 'Frankreich', bounds: [[-5.2, 41.3], [9.6, 51.1]], minZoom: 6, maxZoom: 13, approxMb: 520 },
-  { id: 'it', name: 'Italien', bounds: [[6.6, 35.4], [18.6, 47.1]], minZoom: 6, maxZoom: 13, approxMb: 430 },
-  { id: 'es', name: 'Spanien', bounds: [[-9.4, 35.9], [3.4, 43.8]], minZoom: 6, maxZoom: 13, approxMb: 380 },
-  { id: 'pl', name: 'Polen', bounds: [[14.1, 49.0], [24.2, 54.9]], minZoom: 6, maxZoom: 13, approxMb: 300 },
-  { id: 'gb', name: 'Großbritannien', bounds: [[-8.7, 49.8], [1.8, 60.9]], minZoom: 6, maxZoom: 13, approxMb: 340 },
-  { id: 'dk', name: 'Dänemark', bounds: [[8.0, 54.5], [15.2, 57.8]], minZoom: 6, maxZoom: 14, approxMb: 90 },
-  { id: 'cz', name: 'Tschechien', bounds: [[12.0, 48.5], [18.9, 51.1]], minZoom: 6, maxZoom: 14, approxMb: 110 },
-  { id: 'se', name: 'Schweden', bounds: [[11.0, 55.2], [24.2, 69.1]], minZoom: 6, maxZoom: 13, approxMb: 260 },
+  { id: 'de', name: 'Germany', bounds: [[5.8, 47.2], [15.1, 55.1]], minZoom: 6, maxZoom: 14, approxMb: 480 },
+  { id: 'at', name: 'Austria', bounds: [[9.5, 46.3], [17.2, 49.1]], minZoom: 6, maxZoom: 14, approxMb: 150 },
+  { id: 'ch', name: 'Switzerland', bounds: [[5.9, 45.8], [10.5, 47.9]], minZoom: 6, maxZoom: 14, approxMb: 120 },
+  { id: 'nl', name: 'Netherlands', bounds: [[3.3, 50.7], [7.3, 53.6]], minZoom: 6, maxZoom: 14, approxMb: 130 },
+  { id: 'fr', name: 'France', bounds: [[-5.2, 41.3], [9.6, 51.1]], minZoom: 6, maxZoom: 13, approxMb: 520 },
+  { id: 'it', name: 'Italy', bounds: [[6.6, 35.4], [18.6, 47.1]], minZoom: 6, maxZoom: 13, approxMb: 430 },
+  { id: 'es', name: 'Spain', bounds: [[-9.4, 35.9], [3.4, 43.8]], minZoom: 6, maxZoom: 13, approxMb: 380 },
+  { id: 'pl', name: 'Poland', bounds: [[14.1, 49.0], [24.2, 54.9]], minZoom: 6, maxZoom: 13, approxMb: 300 },
+  { id: 'gb', name: 'United Kingdom', bounds: [[-8.7, 49.8], [1.8, 60.9]], minZoom: 6, maxZoom: 13, approxMb: 340 },
+  { id: 'dk', name: 'Denmark', bounds: [[8.0, 54.5], [15.2, 57.8]], minZoom: 6, maxZoom: 14, approxMb: 90 },
+  { id: 'cz', name: 'Czechia', bounds: [[12.0, 48.5], [18.9, 51.1]], minZoom: 6, maxZoom: 14, approxMb: 110 },
+  { id: 'se', name: 'Sweden', bounds: [[11.0, 55.2], [24.2, 69.1]], minZoom: 6, maxZoom: 13, approxMb: 260 },
 ];
 
 export interface PackStatus {

@@ -24,7 +24,7 @@ export async function copyCoordinates(fix: LocationFix): Promise<void> {
 async function openUrl(url: string, fallbackLabel: string): Promise<void> {
   const supported = await Linking.canOpenURL(url).catch(() => false);
   if (!supported) {
-    Alert.alert('Nicht verfügbar', `${fallbackLabel} ist auf diesem Gerät nicht installiert.`);
+    Alert.alert('Not available', `${fallbackLabel} is not installed on this device.`);
     return;
   }
   await Linking.openURL(url);
@@ -36,7 +36,7 @@ export const openInAppleMaps = (fix: LocationFix, label?: string) =>
   openUrl(appleMapsUrl(fix.lat, fix.lon, label), 'Apple Maps');
 
 /** geo: URI - CoMaps, Organic Maps, OsmAnd and most other OSM apps accept it. */
-export const openInGeoApp = (fix: LocationFix, label?: string) => openUrl(geoUri(fix.lat, fix.lon, label), 'Karten-App');
+export const openInGeoApp = (fix: LocationFix, label?: string) => openUrl(geoUri(fix.lat, fix.lon, label), 'A map app');
 
 export const openInOsm = (fix: LocationFix) => openUrl(osmUrl(fix.lat, fix.lon), 'OpenStreetMap');
 
@@ -46,7 +46,7 @@ export const openInOsm = (fix: LocationFix) => openUrl(osmUrl(fix.lat, fix.lon),
  */
 export async function exportGpx(fixes: LocationFix[], name: string): Promise<string | null> {
   if (fixes.length === 0) {
-    Alert.alert('Nichts zu exportieren', 'Für den gewählten Zeitraum gibt es keine Standortdaten.');
+    Alert.alert('Nothing to export', 'There is no location data for the selected period.');
     return null;
   }
   const safeName = name.replace(/[^\w\-]+/g, '_');

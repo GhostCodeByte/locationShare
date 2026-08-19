@@ -73,7 +73,7 @@ export class RelayClient {
         signal: controller.signal,
       });
     } catch (err) {
-      throw new NetworkError((err as Error).message || 'Server nicht erreichbar');
+      throw new NetworkError((err as Error).message || 'Server unreachable');
     } finally {
       clearTimeout(timeout);
     }

@@ -24,12 +24,12 @@ export function LocationActions({
   const t = useTheme();
 
   const actions: Array<{ title: string; run: () => void | Promise<unknown> }> = [
-    { title: 'Koordinaten kopieren', run: () => copyCoordinates(fix) },
-    { title: 'In CoMaps / Organic Maps öffnen', run: () => openInGeoApp(fix, label) },
-    { title: 'In OpenStreetMap öffnen', run: () => openInOsm(fix) },
-    { title: 'In Google Maps öffnen', run: () => openInGoogleMaps(fix) },
-    { title: 'In Apple Maps öffnen', run: () => openInAppleMaps(fix, label) },
-    { title: 'Als GPX exportieren', run: () => exportGpx([fix], label) },
+    { title: 'Copy coordinates', run: () => copyCoordinates(fix) },
+    { title: 'Open in CoMaps / Organic Maps', run: () => openInGeoApp(fix, label) },
+    { title: 'Open in OpenStreetMap', run: () => openInOsm(fix) },
+    { title: 'Open in Google Maps', run: () => openInGoogleMaps(fix) },
+    { title: 'Open in Apple Maps', run: () => openInAppleMaps(fix, label) },
+    { title: 'Export as GPX', run: () => exportGpx([fix], label) },
   ];
 
   return (
@@ -59,7 +59,7 @@ export function LocationActions({
           </Pressable>
         ))}
         <Pressable onPress={onClose} style={{ paddingVertical: 14, alignItems: 'center' }}>
-          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '600' }}>Schließen</Text>
+          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '600' }}>Close</Text>
         </Pressable>
       </View>
     </Modal>

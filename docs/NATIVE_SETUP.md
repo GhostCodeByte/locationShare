@@ -1,16 +1,16 @@
-# App bauen
+# Building the app
 
-Das Repository enthält den kompletten JS/TS-Teil der App sowie die
-plattformspezifischen Snippets. Die generierten Nativ-Projekte (`android/`,
-`ios/`) sind bewusst **nicht** eingecheckt — sie sind Boilerplate, veralten
-schnell und blähen ein Sicherheits-Repo unnötig auf.
+The repository holds the complete JS/TS side of the app plus the
+platform-specific snippets. The generated native projects (`android/`, `ios/`)
+are deliberately **not** checked in. They are boilerplate, they go stale fast,
+and they would bloat a security repo for no gain.
 
-## Voraussetzungen
+## Requirements
 
 * Node ≥ 20, JDK 17, Android SDK 34+
-* für iOS: macOS, Xcode 15+, CocoaPods
+* for iOS: macOS, Xcode 15+, CocoaPods
 
-## 1. Nativ-Projekte erzeugen
+## 1. Generate the native projects
 
 ```bash
 cd app
@@ -22,79 +22,80 @@ rm -rf ./_tmp
 npm install
 ```
 
-Der App-Name in `app.json` ist `LocationShare` — er muss zum generierten Projekt
-passen.
+The app name in `app.json` is `LocationShare` and has to match the generated
+project.
 
-## 2. Android konfigurieren
+## 2. Configure Android
 
-Übernimm die Blöcke aus
+Copy the blocks from
 [`native-templates/AndroidManifest.additions.xml`](../app/native-templates/AndroidManifest.additions.xml)
-in `android/app/src/main/AndroidManifest.xml`:
+into `android/app/src/main/AndroidManifest.xml`:
 
-* Standort-Permissions inkl. `ACCESS_BACKGROUND_LOCATION`
+* location permissions including `ACCESS_BACKGROUND_LOCATION`
 * `POST_NOTIFICATIONS` (Android 13+)
-* `FOREGROUND_SERVICE_LOCATION` und der notifee-Service mit
+* `FOREGROUND_SERVICE_LOCATION` and the notifee service with
   `android:foregroundServiceType="location"`
 * `android:allowBackup="false"`
 
-Zusätzlich ein monochromes Icon `ic_stat_location` unter
-`android/app/src/main/res/drawable/` ablegen (24 dp, weiß auf transparent) — es
-wird für die Dauerbenachrichtigung verwendet.
+Also drop a monochrome icon `ic_stat_location` into
+`android/app/src/main/res/drawable/` (24 dp, white on transparent). The
+persistent notification uses it.
 
-Für SQLCipher in `android/app/build.gradle`:
+For SQLCipher, in `android/app/build.gradle`:
 
 ```gradle
 project.ext.set("op-sqlite", [sqlcipher: true])
 ```
 
-## 3. iOS konfigurieren
+## 3. Configure iOS
 
-Übernimm die Keys aus
+Copy the keys from
 [`native-templates/Info.plist.additions.xml`](../app/native-templates/Info.plist.additions.xml):
 
 * `NSLocationWhenInUseUsageDescription`
 * `NSLocationAlwaysAndWhenInUseUsageDescription`
-* `UIBackgroundModes` mit `location`
+* `UIBackgroundModes` with `location`
 
-Danach:
+Then:
 
 ```bash
 cd ios && pod install && cd ..
 ```
 
-Für SQLCipher in der `Podfile`:
+For SQLCipher, in the `Podfile`:
 
 ```ruby
 ENV['OP_SQLITE_SQLCIPHER'] = '1'
 ```
 
-## 4. Starten
+## 4. Run it
 
 ```bash
-npm run android      # oder: npm run ios
+npm run android      # or: npm run ios
 ```
 
-Das gemeinsame Krypto-Paket liegt außerhalb von `app/` und wird über
-`metro.config.js` (`watchFolders`) eingebunden — an dieser Stelle also nichts
-kopieren, sonst laufen App und Testsuite auseinander.
+The shared crypto package sits outside `app/` and comes in through
+`metro.config.js` (`watchFolders`). Do not copy it in, or the app and the test
+suite will drift apart.
 
-## Release-Build (Android)
+## Release build (Android)
 
 ```bash
 cd android
-./gradlew assembleRelease      # oder bundleRelease für den Play Store
+./gradlew assembleRelease      # or bundleRelease for the Play Store
 ```
 
-Signieren wie in jedem RN-Projekt über `android/app/build.gradle` und einen
-eigenen Keystore. Der Keystore gehört **nicht** ins Repository.
+Sign it the way you would any RN project, through `android/app/build.gradle` and
+your own keystore. The keystore does **not** belong in the repository.
 
-## Beide Telefone einrichten
+## Setting up both phones
 
-1. App installieren, Berechtigungen erteilen (Standort *immer*,
-   Benachrichtigungen).
-2. Dieselbe Serveradresse eintragen, ggf. denselben Zertifikat-Fingerprint.
-3. Auf Gerät A: Geräte-ID von B eingeben → Code wird angezeigt.
-4. Auf Gerät B: Anfrage erscheint, Code eintippen.
-5. Auf **beiden** Geräten die Sicherheitsnummer vergleichen und bestätigen.
+1. Install the app and grant the permissions (location *always*,
+   notifications).
+2. Enter the same server address on both, and the same certificate fingerprint
+   if you use one.
+3. On device A: enter device B's ID. A code appears.
+4. On device B: the request shows up, type in the code.
+5. On **both** phones, compare the safety number and confirm.
 
-Fertig — ab hier läuft die Freigabe dauerhaft im Hintergrund.
+That is it. Sharing now runs in the background from here on.

@@ -1,9 +1,9 @@
-# Self-Hosting
+# Self-hosting
 
-Der Relay ist ein einzelner Node-Prozess mit einer SQLite-Datei. Er braucht
-wenige MB RAM und läuft problemlos auf einem Raspberry Pi.
+The relay is a single Node process with one SQLite file. It needs a few MB of
+RAM and runs fine on a Raspberry Pi.
 
-## Schnellstart
+## Quick start
 
 ```bash
 git clone https://github.com/GhostCodeByte/locationShare.git
@@ -13,9 +13,9 @@ docker compose up --build -d
 curl -s http://localhost:8443/health
 ```
 
-## Variante A — Domain mit HTTPS (empfohlen)
+## Option A: domain with HTTPS (recommended)
 
-Reverse Proxy davor, TLS dort terminieren:
+Put a reverse proxy in front and terminate TLS there:
 
 ```bash
 # .env
@@ -31,7 +31,7 @@ relay.example.org {
 }
 ```
 
-nginx (Long Polling braucht großzügige Timeouts):
+nginx (long polling needs generous timeouts):
 
 ```nginx
 server {
@@ -47,76 +47,78 @@ server {
 }
 ```
 
-In der App eintragen: `https://relay.example.org`.
+Enter `https://relay.example.org` in the app.
 
-## Variante B — IP/Port im privaten Netz oder VPN
+## Option B: IP and port on a private network or VPN
 
-Für WireGuard, Tailscale oder ein Heimnetz. Selbstsigniertes Zertifikat
-erzeugen und in der App pinnen:
+For WireGuard, Tailscale, or a home network. Generate a self-signed certificate
+and pin it in the app:
 
 ```bash
 cd server
-./scripts/gen-cert.sh 192.168.1.50    # oder relay.home.arpa
+./scripts/gen-cert.sh 192.168.1.50    # or relay.home.arpa
 ```
 
-Das Skript legt `certs/cert.pem` und `certs/key.pem` an und gibt den
-SHA-256-Fingerprint aus. Dann in `.env`:
+The script writes `certs/cert.pem` and `certs/key.pem` and prints the SHA-256
+fingerprint. Then in `.env`:
 
 ```bash
 TLS_CERT_FILE=/certs/cert.pem
 TLS_KEY_FILE=/certs/key.pem
 ```
 
-In der App: Adresse `https://192.168.1.50:8443` und den Fingerprint unter
-*Einstellungen → Server → Zertifikat-Pinning* eintragen. **Auf beiden Telefonen
-denselben Fingerprint** — vergleicht ihn miteinander, bevor ihr koppelt.
+In the app: address `https://192.168.1.50:8443`, and the fingerprint under
+*Settings → Server → Certificate pinning*. Use **the same fingerprint on both
+phones**, and compare them with each other before you pair.
 
-Ganz ohne TLS geht es nur, wenn in der App die HTTP-Ausnahme aktiviert wird.
-Die Ende-zu-Ende-Verschlüsselung bleibt dabei aktiv, aber ein Beobachter im
-Netz sieht Zeitpunkte und Geräte-IDs.
+Running without TLS at all only works if you turn on the HTTP exception in the
+app. End-to-end encryption still applies, but anyone watching the network sees
+timings and device IDs.
 
-## Konfiguration
+## Configuration
 
-Alle Werte haben sichere Defaults, siehe [`server/.env.example`](../server/.env.example).
+Every value has a safe default. See
+[`server/.env.example`](../server/.env.example).
 
-| Variable | Default | Wirkung |
+| Variable | Default | Effect |
 | --- | --- | --- |
-| `MESSAGE_TTL_SECONDS` | `86400` | Nicht abgeholte Blobs werden danach gelöscht |
-| `PAIRING_TTL_SECONDS` | `600` | Lebensdauer einer Kopplungsanfrage |
-| `MAX_QUEUE_PER_DEVICE` | `200` | Ältere Blobs fallen bei Überlauf raus |
-| `MAX_MESSAGE_BYTES` | `16384` | Größenlimit pro Paket |
-| `RATE_LIMIT_MAX` | `600` / min / IP | Globales Limit |
-| `REGISTER_RATE_LIMIT_MAX` | `10` / min / IP | Registrierungen |
-| `REGISTRATION_OPEN` | `true` | **Nach dem Setup auf `false` stellen** |
-| `REGISTRATION_TOKEN` | – | Optionales gemeinsames Geheimnis |
-| `DEVICE_IDLE_TTL_SECONDS` | `15552000` | Ungekoppelte Karteileichen aufräumen |
-| `LOG_LEVEL` | `warn` | `silent` loggt gar nichts |
+| `MESSAGE_TTL_SECONDS` | `86400` | Uncollected blobs are deleted after this |
+| `PAIRING_TTL_SECONDS` | `600` | Lifetime of a pairing request |
+| `MAX_QUEUE_PER_DEVICE` | `200` | Older blobs drop out on overflow |
+| `MAX_MESSAGE_BYTES` | `16384` | Size limit per packet |
+| `RATE_LIMIT_MAX` | `600` / min / IP | Global limit |
+| `REGISTER_RATE_LIMIT_MAX` | `10` / min / IP | Registrations |
+| `REGISTRATION_OPEN` | `true` | **Set to `false` once you are set up** |
+| `REGISTRATION_TOKEN` | none | Optional shared secret |
+| `DEVICE_IDLE_TTL_SECONDS` | `15552000` | Cleans up unpaired leftovers |
+| `LOG_LEVEL` | `warn` | `silent` logs nothing at all |
 
 ## Logging
 
-Request-Logging ist im Code abgeschaltet (`disableRequestLogging: true`), Bodies
-werden nirgends geloggt, Request-IDs sind konstant `-`. Selbst auf `debug` fällt
-kein Standortbezug an — es gibt keinen. Docker-Logs sind auf 2 × 1 MB begrenzt.
+Request logging is off in the code (`disableRequestLogging: true`), no bodies
+are ever logged, and request IDs are a constant `-`. Even at `debug` nothing
+location-related shows up, because there is nothing. Docker logs are capped at
+2 × 1 MB.
 
-## Betrieb
+## Operations
 
 ```bash
-docker compose logs -f          # sollte nahezu leer sein
-docker compose pull && docker compose up -d --build   # Update
-docker compose down             # stoppen (Volume bleibt)
-docker volume rm server_relay-data                    # alles löschen
+docker compose logs -f          # should be close to empty
+docker compose pull && docker compose up -d --build   # update
+docker compose down             # stop (volume stays)
+docker volume rm server_relay-data                    # delete everything
 ```
 
-Ein Backup lohnt sich nicht: Die Datenbank enthält nur Geräteregistrierungen und
-kurzlebige Ciphertexte. Nach einem Verlust registrieren sich beide Geräte neu;
-die Kopplung selbst lebt auf den Telefonen und muss dann einmal neu bestätigt
-werden.
+A backup is not worth the trouble. The database holds device registrations and
+short-lived ciphertexts, nothing else. If you lose it, both devices register
+again; the pairing itself lives on the phones and just needs one fresh
+confirmation.
 
-## Härtung
+## Hardening
 
-Das Compose-File läuft bereits als unprivilegierter Nutzer, mit `read_only`,
-`cap_drop: ALL` und `no-new-privileges`. Sinnvolle Ergänzungen:
+The compose file already runs as an unprivileged user, with `read_only`,
+`cap_drop: ALL`, and `no-new-privileges`. Worth adding:
 
-* Port nur über VPN erreichbar machen statt ihn ins Internet zu hängen.
-* `REGISTRATION_OPEN=false` nach der Einrichtung.
-* fail2ban oder ein Proxy-Ratelimit vor dem Relay.
+* Expose the port over a VPN instead of hanging it on the internet.
+* `REGISTRATION_OPEN=false` once you are set up.
+* fail2ban or a proxy rate limit in front of the relay.

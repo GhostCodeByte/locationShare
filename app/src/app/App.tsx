@@ -49,10 +49,10 @@ export default function App() {
               tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
             }}
           >
-            <Tab.Screen name="Karte" component={MapScreen} options={{ tabBarIcon: icon('◉') }} />
-            <Tab.Screen name="Verlauf" component={HistoryScreen} options={{ headerShown: true, tabBarIcon: icon('≡') }} />
-            <Tab.Screen name="Kreise" component={CirclesScreen} options={{ headerShown: true, tabBarIcon: icon('○') }} />
-            <Tab.Screen name="Einstellungen" component={SettingsScreen} options={{ headerShown: true, tabBarIcon: icon('⚙') }} />
+            <Tab.Screen name="Map" component={MapScreen} options={{ tabBarIcon: icon('◉') }} />
+            <Tab.Screen name="History" component={HistoryScreen} options={{ headerShown: true, tabBarIcon: icon('≡') }} />
+            <Tab.Screen name="Circles" component={CirclesScreen} options={{ headerShown: true, tabBarIcon: icon('○') }} />
+            <Tab.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, tabBarIcon: icon('⚙') }} />
           </Tab.Navigator>
         </NavigationContainer>
       )}
@@ -70,7 +70,7 @@ function Splash() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
       <ActivityIndicator color={t.accent} />
-      <Text style={{ color: t.textMuted }}>Schlüssel werden geladen…</Text>
+      <Text style={{ color: t.textMuted }}>Loading keys…</Text>
     </View>
   );
 }
@@ -85,14 +85,14 @@ function Onboarding({ step }: { step: 'server' | 'pairing' }) {
   const intro =
     step === 'server' ? (
       <Card>
-        <Title>Willkommen</Title>
+        <Title>Welcome</Title>
         <Body>
-          LocationShare teilt deinen Standort Ende-zu-Ende-verschlüsselt mit genau einer weiteren Person. Es gibt
-          keine Accounts und keine Cloud – nur deinen eigenen Server.
+          LocationShare shares your location end-to-end encrypted with exactly one other person. There are no
+          accounts and no cloud, only your own server.
         </Body>
         {!permissionsAsked && (
           <Button
-            title="Berechtigungen erteilen"
+            title="Grant permissions"
             variant="secondary"
             onPress={() => {
               void (async () => {
@@ -107,10 +107,10 @@ function Onboarding({ step }: { step: 'server' | 'pairing' }) {
       </Card>
     ) : (
       <Card>
-        <Title>Gerät koppeln</Title>
+        <Title>Pair a device</Title>
         <Body>
-          Beide Telefone verbinden sich mit demselben Server, tauschen ihre Geräte-IDs aus und bestätigen anschließend
-          dieselbe Sicherheitsnummer.
+          Both phones connect to the same server, exchange their device IDs, and then confirm the same safety
+          number.
         </Body>
       </Card>
     );

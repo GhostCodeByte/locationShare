@@ -39,7 +39,7 @@ export function OfflineMapsScreen() {
       });
     } catch (err) {
       setBusy(null);
-      Alert.alert('Download fehlgeschlagen', (err as Error).message);
+      Alert.alert('Download failed', (err as Error).message);
     }
   };
 
@@ -60,14 +60,14 @@ export function OfflineMapsScreen() {
               ? `${(status!.sizeBytes / 1024 / 1024).toFixed(0)} MB`
               : status && status.percentage > 0
                 ? `${Math.round(status.percentage)} %`
-                : `ca. ${region.approxMb} MB`
+                : `approx. ${region.approxMb} MB`
           }
         />
         {done ? (
-          <Button title="Löschen" variant="secondary" onPress={() => void remove(region)} />
+          <Button title="Delete" variant="secondary" onPress={() => void remove(region)} />
         ) : (
           <Button
-            title="Herunterladen"
+            title="Download"
             variant="secondary"
             busy={busy === region.id}
             disabled={busy !== null && busy !== region.id}
@@ -82,23 +82,23 @@ export function OfflineMapsScreen() {
   return (
     <Screen>
       <Card>
-        <Title>Offline-Karten</Title>
+        <Title>Offline maps</Title>
         <Body muted>
-          Die Karten enthalten bewusst nur Straßen, Wege, Rad- und Fußwege, Gebäude, Wasser, grobe Vegetation,
-          Ortsnamen und Grenzen – keine Restaurants, Läden oder Öffnungszeiten. Das hält die Downloads klein und die
-          Karte lesbar.
+          The maps deliberately carry only roads, tracks, cycle and foot paths, buildings, water, coarse
+          vegetation, place names, and borders. No restaurants, shops, or opening hours. That keeps the downloads
+          small and the map readable.
         </Body>
       </Card>
 
       <Card>
-        <Title>Globale Basiskarte</Title>
-        <Body muted>Sehr grob, aber die Karte ist damit nie leer.</Body>
+        <Title>Global base map</Title>
+        <Body muted>Very coarse, but the map is never blank with it.</Body>
         {renderRegion(GLOBAL_BASE)}
       </Card>
 
       <Card>
-        <Title>Länder</Title>
-        <Body muted>Regionen innerhalb eines Landes folgen später.</Body>
+        <Title>Countries</Title>
+        <Body muted>Regions within a country come later.</Body>
         {COUNTRY_PACKS.map(renderRegion)}
       </Card>
     </Screen>

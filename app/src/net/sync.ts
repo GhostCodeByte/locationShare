@@ -119,7 +119,7 @@ export class SyncEngine {
     this.client.setToken(await loadDeviceToken());
 
     if (!settings.server.baseUrl) {
-      this.setConnection('offline', 'kein Server konfiguriert');
+      this.setConnection('offline', 'no server configured');
       return;
     }
 
@@ -162,7 +162,7 @@ export class SyncEngine {
       if (link.partnerDeviceId && link.partnerDeviceId !== getSettings().partnerDeviceId) {
         // The relay claims a different partner than the one we verified. Do not
         // silently trust it - the user has to pair again.
-        this.setConnection('error', 'Partner stimmt nicht mit der lokalen Kopplung überein');
+        this.setConnection('error', 'partner does not match the local pairing');
         return;
       }
       this.setConnection('online');
@@ -409,7 +409,7 @@ export class SyncEngine {
         break;
       }
       case 'unpair': {
-        for (const l of this.listeners) l.onError?.('Der Partner hat die Kopplung entfernt.');
+        for (const l of this.listeners) l.onError?.('Your partner removed the pairing.');
         break;
       }
     }

@@ -20,19 +20,19 @@ export async function initNotifications(): Promise<void> {
   if (Platform.OS === 'android') {
     await notifee.createChannel({
       id: CHANNELS.service,
-      name: 'Standortfreigabe aktiv',
+      name: 'Location sharing active',
       importance: AndroidImportance.LOW,
       // The user must always be able to see that sharing is running.
       visibility: AndroidVisibility.PUBLIC,
     });
     await notifee.createChannel({
       id: CHANNELS.events,
-      name: 'Kreis-Ereignisse',
+      name: 'Circle events',
       importance: AndroidImportance.DEFAULT,
     });
     await notifee.createChannel({
       id: CHANNELS.warnings,
-      name: 'Verbindungswarnungen',
+      name: 'Connection warnings',
       importance: AndroidImportance.DEFAULT,
     });
   }
@@ -52,7 +52,7 @@ export async function showForegroundNotification(text: string): Promise<void> {
   if (Platform.OS !== 'android') return;
   await notifee.displayNotification({
     id: FOREGROUND_NOTIFICATION_ID,
-    title: 'Standort wird geteilt',
+    title: 'Sharing location',
     body: text,
     android: {
       channelId: CHANNELS.service,
@@ -74,18 +74,18 @@ export async function hideForegroundNotification(): Promise<void> {
 
 /** Privacy mode hides the place name on the lock screen. */
 function eventBody(event: GeofenceEvent): string {
-  const who = event.subject === 'me' ? 'Du' : 'Partner';
-  const verb = event.type === 'enter' ? 'ist angekommen bei' : 'hat verlassen';
+  const who = event.subject === 'me' ? 'You' : 'Partner';
   if (getSettings().privacyNotifications) {
-    return `${who}: Kreis-Ereignis`;
+    return `${who}: circle event`;
   }
-  return `${who} ${event.subject === 'me' ? (event.type === 'enter' ? 'bist angekommen bei' : 'hast verlassen') : verb} ${event.name}`;
+  const verb = event.type === 'enter' ? 'arrived at' : 'left';
+  return `${who} ${verb} ${event.name}`;
 }
 
 export async function notifyGeofenceEvent(event: GeofenceEvent): Promise<void> {
   const privacy = getSettings().privacyNotifications;
   await notifee.displayNotification({
-    title: privacy ? 'Kreis-Ereignis' : event.type === 'enter' ? `Angekommen: ${event.name}` : `Verlassen: ${event.name}`,
+    title: privacy ? 'Circle event' : event.type === 'enter' ? `Arrived: ${event.name}` : `Left: ${event.name}`,
     body: eventBody(event),
     android: {
       channelId: CHANNELS.events,
@@ -111,19 +111,19 @@ async function warn(id: string, title: string, body: string): Promise<void> {
 }
 
 export const notifyPartnerOffline = (minutes: number) =>
-  warn('partner-offline', 'Partner offline', `Seit ${minutes} Minuten kein Standort empfangen.`);
+  warn('partner-offline', 'Partner offline', `No location received for ${minutes} minutes.`);
 
 export const notifyServerUnreachable = () =>
-  warn('server-unreachable', 'Server nicht erreichbar', 'Standorte werden lokal zwischengespeichert.');
+  warn('server-unreachable', 'Server unreachable', 'Locations are being buffered on this device.');
 
 export const notifySharingPaused = (until: number | null) =>
   warn(
     'sharing-paused',
-    'Standortfreigabe pausiert',
-    until ? `Bis ${new Date(until).toLocaleTimeString()}.` : 'Bis auf Weiteres.',
+    'Location sharing paused',
+    until ? `Until ${new Date(until).toLocaleTimeString()}.` : 'Until further notice.',
   );
 
 export const notifyPartnerPaused = () =>
-  warn('partner-paused', 'Partner hat pausiert', 'Der Partner teilt seinen Standort gerade bewusst nicht.');
+  warn('partner-paused', 'Partner paused sharing', 'Your partner has deliberately stopped sharing for now.');
 
 export const clearWarning = (id: string) => notifee.cancelNotification(id);

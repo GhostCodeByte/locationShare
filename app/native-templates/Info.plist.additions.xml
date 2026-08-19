@@ -3,15 +3,15 @@
 -->
 <dict>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Zeigt deinen Standort auf der Karte und teilt ihn Ende-zu-Ende-verschlüsselt mit deiner gekoppelten Person.</string>
+    <string>Shows your location on the map and shares it end-to-end encrypted with the person you paired with.</string>
 
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Damit dein Standort auch bei geschlossener App geteilt werden kann. Die Daten gehen ausschließlich verschlüsselt an deinen eigenen Server; niemand sonst kann sie lesen.</string>
+    <string>Lets your location keep sharing while the app is closed. The data goes encrypted to your own server and nobody else can read it.</string>
 
     <key>NSLocationTemporaryUsageDescriptionDictionary</key>
     <dict>
         <key>PreciseLocationRequired</key>
-        <string>Ohne genauen Standort wären die geteilten Positionen und die Kreise unbrauchbar.</string>
+        <string>Without a precise location the shared positions and the circles would be useless.</string>
     </dict>
 
     <key>UIBackgroundModes</key>

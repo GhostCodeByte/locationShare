@@ -1,138 +1,131 @@
-# Kryptografie
+# Cryptography
 
-Alle hier beschriebenen Primitive stammen aus libsodium. Es gibt keine
-selbstgebaute Kryptografie: der Code besteht aus Aufrufen etablierter
-Konstruktionen plus sauberer Domain-Separation.
+Every primitive described here comes from libsodium. There is no homemade
+crypto. The code is a set of calls into established constructions plus careful
+domain separation.
 
-Die Implementierung liegt in [`shared/src/crypto`](../shared/src/crypto) und
-wird von App, Server und Testsuite **identisch** verwendet — die Tests decken
-also genau den Code ab, der auf dem Telefon läuft.
+The implementation lives in [`shared/src/crypto`](../shared/src/crypto) and the
+app, the server, and the test suite all use it **unchanged**, so the tests cover
+exactly the code that runs on the phone.
 
-## Primitive
+## Primitives
 
-| Zweck | Primitive |
+| Purpose | Primitive |
 | --- | --- |
-| Geräteidentität (Signatur) | Ed25519 |
-| Schlüsselaustausch | X25519 |
-| KDF / Fingerprints | BLAKE2b (keyed) |
-| Nachrichtenverschlüsselung | XChaCha20-Poly1305-IETF (AEAD) |
-| Stretching des Pairing-Codes | Argon2id (3 Iterationen, 64 MiB) |
+| Device identity (signature) | Ed25519 |
+| Key exchange | X25519 |
+| KDF / fingerprints | BLAKE2b (keyed) |
+| Message encryption | XChaCha20-Poly1305-IETF (AEAD) |
+| Stretching the pairing code | Argon2id (3 iterations, 64 MiB) |
 
-## Geräteidentität
+## Device identity
 
-Aus einem einzigen 32-Byte-Seed werden zwei Subkeys abgeleitet:
+A single 32-byte seed produces two subkeys:
 
 ```
 signSeed = BLAKE2b(key = seed, "locshare-identity-sign-v1")
 kxSk     = BLAKE2b(key = seed, "locshare-identity-kx-v1")
 ```
 
-Damit muss nur **ein** Geheimnis im OS-Keystore liegen (Android Keystore /
-iOS Keychain, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, von Backups ausgenommen).
+That way only **one** secret has to sit in the OS keystore (Android Keystore /
+iOS Keychain, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, excluded from backups).
 
-Bei der Registrierung signiert das Gerät
+At registration the device signs
 
 ```
 "locshare-register-v1" || signPk || kxPk || timestamp
 ```
 
-mit Ed25519. Der Server prüft die Signatur und ein ±10-Minuten-Zeitfenster, kann
-also keine fremde Identität registrieren und keine alte Registrierung
-wiedereinspielen.
+with Ed25519. The server verifies the signature and a ±10-minute time window, so
+it can neither register someone else's identity nor replay an old registration.
 
 ## Pairing
 
-1. Gerät A erzeugt einen zufälligen 10-Zeichen-Code (Crockford-Base32,
-   **50 Bit Entropie**) und ein öffentliches 16-Byte-`pairingNonce`.
+1. Device A generates a random 10-character code (Crockford Base32,
+   **50 bits of entropy**) and a public 16-byte `pairingNonce`.
 2. `codeKey = Argon2id(code, salt = BLAKE2b("locshare-pair-salt-v1" || nonce))`
-3. A lädt seine öffentlichen Schlüssel + Device-ID **nur verschlüsselt** hoch:
+3. A uploads its public keys and device ID **only encrypted**:
    `AEAD(codeKey, {signPk, kxPk, deviceId}, AAD = "locshare-pair-init-v1" || nonce)`
-4. B tippt den Code ein, entschlüsselt das Paket und antwortet symmetrisch mit
+4. B types in the code, decrypts the packet, and answers symmetrically with
    `AAD = "locshare-pair-accept-v1" || nonce`.
-5. Beide berechnen
+5. Both sides compute
 
 ```
-dh   = X25519(eigener kxSk, fremder kxPk)
+dh   = X25519(own kxSk, peer kxPk)
 root = BLAKE2b(key = codeKey,
                "locshare-root-v1" || dh || lowSignPk || lowKxPk || highSignPk || highKxPk)
 ```
 
-   `low`/`high` ergeben sich aus dem lexikografischen Vergleich der Ed25519-
-   Schlüssel, damit beide Seiten dieselbe Reihenfolge verwenden.
+   `low` and `high` follow from comparing the Ed25519 keys lexicographically, so
+   both sides use the same order.
 
-6. Beide zeigen dieselbe **Sicherheitsnummer** (8 × 5 Ziffern) und dieselben
-   **6 SAS-Emoji**, abgeleitet aus
+6. Both show the same **safety number** (8 groups of 5 digits) and the same
+   **6 SAS emoji**, derived from
 
 ```
 BLAKE2b("locshare-fingerprint-v1" || lowSignPk || lowKxPk || highSignPk || highKxPk)
 ```
 
-7. Erst wenn **beide** Nutzer bestätigt haben, legt der Server die Verbindung an
-   und die App speichert den Root-Key.
+7. Only once **both** users confirm does the server create the link and the app
+   store the root key.
 
-### Was schützt wogegen
+### What protects against what
 
-* Der Code verhindert **online** durchgeführte MITM-Angriffe: Wer ihn nicht
-  kennt, kann die Pairing-Pakete weder lesen noch fälschen. Der Server sieht den
-  Code nie.
-* Der Code allein ist **kein** vollständiger MITM-Schutz. 50 Bit plus Argon2id
-  machen Brute Force teuer, aber nicht unmöglich, wenn ein Angreifer beide
-  Ciphertexte mitschneidet und offline rechnet. Deshalb ist der Vergleich der
-  Sicherheitsnummer verpflichtend und der maßgebliche Schutz — er deckt jeden
-  Schlüsseltausch auf, unabhängig vom Code.
-* Der Server begrenzt Eingabeversuche (5) und die Lebensdauer einer
-  Pairing-Anfrage (10 Minuten).
+* The code blocks **online** MITM attacks. Without it an attacker can neither
+  read nor forge the pairing packets, and the server never sees it.
+* The code alone is **not** complete MITM protection. 50 bits plus Argon2id make
+  brute force expensive, but not impossible for an attacker who captures both
+  ciphertexts and grinds offline. That is why comparing the safety number is
+  mandatory and is the protection that actually counts. It catches any key
+  swap, code or no code.
+* The server caps entry attempts (5) and the lifetime of a pairing request
+  (10 minutes).
 
-## Nachrichten
+## Messages
 
-Sitzungsschlüssel werden pro Richtung und pro Zeit-Epoche aus dem Root-Key
-abgeleitet:
+Session keys are derived from the root key per direction and per time epoch:
 
 ```
-epoch = floor(unixSeconds / 21600)          # 6 Stunden
+epoch = floor(unixSeconds / 21600)          # 6 hours
 key   = BLAKE2b(key = root, "locshare-session-v1" || direction || epoch)
 ```
 
-Zeitbasierte Epochen brauchen keinen zusätzlichen Roundtrip — wichtig für eine
-App, die die halbe Zeit offline ist, und für Nachrichten, die einige Stunden in
-der Serverqueue liegen.
+Time-based epochs need no extra round trip, which matters for an app that is
+offline half the time and for messages that sit in the server queue for hours.
 
-Jede Nachricht:
+Every message:
 
 ```
-nonce = 24 zufällige Bytes
+nonce = 24 random bytes
 ct    = XChaCha20-Poly1305(key, payload, nonce,
           AAD = "locshare-msg-v1" || direction || epoch || counter || ts
                 || fromDeviceId || toDeviceId)
 ```
 
-Die AAD bindet Richtung, Reihenfolge, Zeit und beide Geräte-IDs — ein
-umgeleitetes oder umetikettiertes Paket schlägt bei der Entschlüsselung fehl.
+The AAD binds direction, order, time, and both device IDs, so a rerouted or
+relabelled packet fails to decrypt.
 
-### Replay-Schutz
+### Replay protection
 
-Der Empfänger führt ein IPsec-artiges Anti-Replay-Fenster über einen streng
-monoton wachsenden Zähler des Senders (64er-Bitmap, persistent gespeichert),
-zusätzlich:
+The recipient keeps an IPsec-style anti-replay window over a strictly
+increasing counter from the sender (64-bit bitmap, stored persistently), plus:
 
-* Zeitstempel mehr als 5 Minuten in der Zukunft → abgelehnt
-* Zeitstempel älter als 48 Stunden → abgelehnt
-* Zähler außerhalb des Fensters oder bereits gesehen → abgelehnt
+* timestamp more than 5 minutes in the future → rejected
+* timestamp older than 48 hours → rejected
+* counter outside the window or already seen → rejected
 
-Der Server ist an diesem Schutz nicht beteiligt und könnte ihn auch nicht
-aushebeln.
+The server plays no part in this and could not undermine it.
 
-## Grenzen — ehrlich benannt
+## Limits, stated plainly
 
-* **Keine Forward Secrecy gegenüber dem Root-Key.** Die Epochenrotation
-  begrenzt den Schaden eines geleakten Sitzungsschlüssels, aber wer den Root-Key
-  aus dem Keystore extrahiert, kann alle Epochen ableiten. Ein Doppel-Ratchet
-  wäre der nächste Schritt; für ein Gerätepaar mit langlebiger Beziehung wurde
-  bewusst Robustheit (kein Desync bei tagelanger Offline-Zeit) vorgezogen.
-* **Metadaten.** Der Server sieht, welche zwei Geräte-IDs wann wie viele Pakete
-  austauschen, und die Quell-IPs. TLS und ein VPN reduzieren das, beseitigen es
-  aber nicht.
-* **Kompromittiertes Gerät.** Wer Root-Zugriff auf ein entsperrtes Telefon hat,
-  kommt an Standorte. Dagegen hilft keine Transportverschlüsselung.
-* **Nachrichtenlänge.** Es gibt kein Padding; die Paketgröße verrät grob, ob ein
-  Backlog mitgeschickt wurde.
+* **No forward secrecy against the root key.** Epoch rotation limits the damage
+  from a leaked session key, but anyone who extracts the root key from the
+  keystore can derive every epoch. A double ratchet would be the next step. For
+  a pair of devices in a long-lived relationship I chose robustness instead: no
+  desync after days offline.
+* **Metadata.** The server sees which two device IDs exchange how many packets
+  and when, plus the source IPs. TLS and a VPN reduce that but do not remove it.
+* **Compromised device.** Anyone with root access to an unlocked phone can read
+  locations. No transport encryption helps there.
+* **Message length.** There is no padding, so packet size roughly reveals
+  whether a backlog rode along.

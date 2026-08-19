@@ -16,11 +16,11 @@ export function CircleEditor({ fence, onDone }: { fence: Geofence; onDone: () =>
 
   const save = async () => {
     if (!draft.name.trim()) {
-      Alert.alert('Name fehlt', 'Gib dem Kreis einen Namen, z. B. Zuhause.');
+      Alert.alert('Name missing', 'Give the circle a name, for example Home.');
       return;
     }
     if (!Number.isFinite(draft.lat) || !Number.isFinite(draft.lon) || Math.abs(draft.lat) > 90 || Math.abs(draft.lon) > 180) {
-      Alert.alert('Koordinaten ungültig', 'Bitte Breitengrad und Längengrad prüfen.');
+      Alert.alert('Invalid coordinates', 'Check the latitude and longitude.');
       return;
     }
     setSaving(true);
@@ -32,26 +32,26 @@ export function CircleEditor({ fence, onDone }: { fence: Geofence; onDone: () =>
   return (
     <Screen>
       <Card>
-        <Title>Kreis bearbeiten</Title>
-        <Field label="Name" value={draft.name} onChangeText={(name) => patch({ name })} placeholder="Zuhause" />
+        <Title>Edit circle</Title>
+        <Field label="Name" value={draft.name} onChangeText={(name) => patch({ name })} placeholder="Home" />
       </Card>
 
       <Card>
-        <Title>Mittelpunkt</Title>
+        <Title>Centre</Title>
         <Field
-          label="Breitengrad"
+          label="Latitude"
           value={String(draft.lat)}
           keyboardType="numeric"
           onChangeText={(v) => patch({ lat: Number(v.replace(',', '.')) })}
         />
         <Field
-          label="Längengrad"
+          label="Longitude"
           value={String(draft.lon)}
           keyboardType="numeric"
           onChangeText={(v) => patch({ lon: Number(v.replace(',', '.')) })}
         />
         <Button
-          title="Aktuellen Standort übernehmen"
+          title="Use current location"
           variant="secondary"
           disabled={!ownFix}
           onPress={() => ownFix && patch({ lat: ownFix.lat, lon: ownFix.lon })}
@@ -66,37 +66,37 @@ export function CircleEditor({ fence, onDone }: { fence: Geofence; onDone: () =>
           onChange={(v) => patch({ radiusM: Number(v) })}
         />
         <Body muted>
-          Kleine Radien lösen bei schlechtem GPS-Empfang seltener aus. Unter 100 m ist in Gebäuden oft unzuverlässig.
+          Small radii fire less reliably when GPS reception is poor. Below 100 m is often unreliable indoors.
         </Body>
       </Card>
 
       <Card>
-        <Title>Farbe</Title>
+        <Title>Colour</Title>
         <ColorPicker value={draft.color} onChange={(color) => patch({ color })} />
       </Card>
 
       <Card>
-        <Title>Auslöser</Title>
-        <ToggleRow label="Aktiv" value={draft.enabled} onChange={(enabled) => patch({ enabled })} />
-        <ToggleRow label="Benachrichtigung bei Eintritt" value={draft.notifyEnter} onChange={(notifyEnter) => patch({ notifyEnter })} />
-        <ToggleRow label="Benachrichtigung bei Austritt" value={draft.notifyExit} onChange={(notifyExit) => patch({ notifyExit })} />
+        <Title>Triggers</Title>
+        <ToggleRow label="Enabled" value={draft.enabled} onChange={(enabled) => patch({ enabled })} />
+        <ToggleRow label="Notify on entry" value={draft.notifyEnter} onChange={(notifyEnter) => patch({ notifyEnter })} />
+        <ToggleRow label="Notify on exit" value={draft.notifyExit} onChange={(notifyExit) => patch({ notifyExit })} />
       </Card>
 
       <Card>
-        <Title>Zielperson</Title>
+        <Title>Applies to</Title>
         <Segmented
           options={[
-            { value: 'both', label: 'Beide' },
-            { value: 'me', label: 'Nur ich' },
-            { value: 'partner', label: 'Nur Partner' },
+            { value: 'both', label: 'Both' },
+            { value: 'me', label: 'Me only' },
+            { value: 'partner', label: 'Partner only' },
           ]}
           value={draft.target}
           onChange={(target) => patch({ target: target as Geofence['target'] })}
         />
       </Card>
 
-      <Button title="Speichern" onPress={() => void save()} busy={saving} />
-      <Button title="Abbrechen" variant="secondary" onPress={onDone} />
+      <Button title="Save" onPress={() => void save()} busy={saving} />
+      <Button title="Cancel" variant="secondary" onPress={onDone} />
     </Screen>
   );
 }

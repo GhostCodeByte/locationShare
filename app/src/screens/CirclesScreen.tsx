@@ -7,7 +7,7 @@ import { useStore } from '../state/store';
 import { CircleEditor } from './CircleEditScreen';
 
 /**
- * "Kreise" (geofences). Purely local: creation, evaluation and notification
+ * Circles (geofences). Purely local: creation, evaluation and notification
  * all happen on the device. The relay has no endpoint that could receive them.
  */
 export function CirclesScreen() {
@@ -34,9 +34,9 @@ export function CirclesScreen() {
   };
 
   const confirmDelete = (fence: Geofence) => {
-    Alert.alert('Kreis löschen', `„${fence.name || 'Ohne Namen'}" wirklich löschen?`, [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Löschen', style: 'destructive', onPress: () => void removeGeofence(fence.id) },
+    Alert.alert('Delete circle', `Really delete "${fence.name || 'Unnamed'}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void removeGeofence(fence.id) },
     ]);
   };
 
@@ -47,17 +47,17 @@ export function CirclesScreen() {
   return (
     <Screen>
       <Card>
-        <Title>Kreise</Title>
+        <Title>Circles</Title>
         <Body muted>
-          Kreise werden nur auf diesem Gerät gespeichert und ausgewertet. Name, Ort und Auslöser verlassen das Gerät
-          nie.
+          Circles are stored and evaluated on this device only. The name, the place, and the trigger never leave
+          the phone.
         </Body>
-        <Button title="Neuen Kreis anlegen" onPress={createNew} />
+        <Button title="Create a circle" onPress={createNew} />
       </Card>
 
       {geofences.length === 0 && (
         <Card>
-          <Body muted>Noch keine Kreise. Typische Beispiele: Zuhause, Schule, Arbeit.</Body>
+          <Body muted>No circles yet. Typical ones: home, school, work.</Body>
         </Card>
       )}
 
@@ -65,25 +65,25 @@ export function CirclesScreen() {
         <Card key={g.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: g.color }} />
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>{g.name || 'Ohne Namen'}</Text>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>{g.name || 'Unnamed'}</Text>
             <Text style={{ color: g.enabled ? t.success : t.textMuted, fontSize: 12 }}>
-              {g.enabled ? 'aktiv' : 'inaktiv'}
+              {g.enabled ? 'on' : 'off'}
             </Text>
           </View>
           <Body muted>
             Radius {Math.round(g.radiusM)} m · {targetLabel(g.target)} ·{' '}
-            {[g.notifyEnter ? 'Eintritt' : null, g.notifyExit ? 'Austritt' : null].filter(Boolean).join(' + ') ||
-              'keine Benachrichtigung'}
+            {[g.notifyEnter ? 'entry' : null, g.notifyExit ? 'exit' : null].filter(Boolean).join(' + ') ||
+              'no notification'}
           </Body>
           <Body muted>
             {g.lat.toFixed(5)}, {g.lon.toFixed(5)}
           </Body>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button title="Bearbeiten" variant="secondary" onPress={() => setEditing(g)} />
+              <Button title="Edit" variant="secondary" onPress={() => setEditing(g)} />
             </View>
             <Pressable onPress={() => confirmDelete(g)} style={{ justifyContent: 'center', paddingHorizontal: 12 }}>
-              <Text style={{ color: t.danger, fontWeight: '600' }}>Löschen</Text>
+              <Text style={{ color: t.danger, fontWeight: '600' }}>Delete</Text>
             </Pressable>
           </View>
         </Card>
@@ -92,4 +92,4 @@ export function CirclesScreen() {
   );
 }
 
-const targetLabel = (t: Geofence['target']) => ({ me: 'nur ich', partner: 'nur Partner', both: 'beide' })[t];
+const targetLabel = (t: Geofence['target']) => ({ me: 'me only', partner: 'partner only', both: 'both' })[t];

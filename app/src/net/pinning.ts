@@ -19,7 +19,7 @@ export class InsecureServerError extends Error {}
 
 export function parseServerUrl(baseUrl: string): { origin: string; host: string; https: boolean } {
   const trimmed = baseUrl.trim().replace(/\/+$/, '');
-  if (!trimmed) throw new InsecureServerError('Keine Serveradresse konfiguriert');
+  if (!trimmed) throw new InsecureServerError('No server address configured');
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   const url = new URL(withScheme);
   return { origin: url.origin, host: url.hostname, https: url.protocol === 'https:' };
@@ -29,7 +29,7 @@ export function validateServerConfig(config: ServerConfig): void {
   const { https } = parseServerUrl(config.baseUrl);
   if (!https && !config.allowInsecureHttp) {
     throw new InsecureServerError(
-      'Nur HTTPS ist erlaubt. Für einen Server ohne TLS im eigenen VPN muss die Ausnahme in den Einstellungen aktiviert werden.',
+      'Only HTTPS is allowed. To use a server without TLS inside your own VPN, turn on the exception in the settings.',
     );
   }
 }

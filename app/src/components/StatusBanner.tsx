@@ -5,13 +5,13 @@ import { useStore } from '../state/store';
 import { useTheme } from '../app/theme';
 
 function relative(ts: number | null): string {
-  if (ts === null) return 'nie';
+  if (ts === null) return 'never';
   const minutes = Math.round((Date.now() - ts) / 60_000);
-  if (minutes < 1) return 'gerade eben';
-  if (minutes < 60) return `vor ${minutes} min`;
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `vor ${hours} h`;
-  return `vor ${Math.round(hours / 24)} d`;
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
 }
 
 /**
@@ -30,21 +30,21 @@ export function StatusBanner() {
   const own = paused
     ? { color: t.warning, text: pausedText(settings.pausedUntil) }
     : trackerState === 'no-permission'
-      ? { color: t.danger, text: 'Keine Standortberechtigung' }
+      ? { color: t.danger, text: 'No location permission' }
       : trackerState === 'running'
-        ? { color: t.success, text: 'Dein Standort wird geteilt' }
-        : { color: t.textMuted, text: 'Standortfreigabe inaktiv' };
+        ? { color: t.success, text: 'Sharing your location' }
+        : { color: t.textMuted, text: 'Location sharing off' };
 
   const link =
     connection === 'online'
       ? { color: t.success, text: `Partner: ${partnerText(partner)}` }
       : connection === 'unpaired'
-        ? { color: t.warning, text: 'Nicht gekoppelt' }
+        ? { color: t.warning, text: 'Not paired' }
         : connection === 'connecting'
-          ? { color: t.textMuted, text: 'Verbinde…' }
+          ? { color: t.textMuted, text: 'Connecting…' }
           : connection === 'error'
-            ? { color: t.danger, text: 'Serverfehler' }
-            : { color: t.danger, text: 'Server nicht erreichbar' };
+            ? { color: t.danger, text: 'Server error' }
+            : { color: t.danger, text: 'Server unreachable' };
 
   return (
     <View
@@ -67,14 +67,14 @@ export function StatusBanner() {
   );
 
   function partnerText(p: typeof partner): string {
-    if (p.sharing === 'paused') return `pausiert${p.pausedUntil ? ` bis ${new Date(p.pausedUntil).toLocaleTimeString()}` : ''}`;
+    if (p.sharing === 'paused') return `paused${p.pausedUntil ? ` until ${new Date(p.pausedUntil).toLocaleTimeString()}` : ''}`;
     return relative(p.lastSeenAt);
   }
 }
 
 function pausedText(until: number | null): string {
-  if (until === null) return 'Standortfreigabe pausiert (unbegrenzt)';
-  return `Standortfreigabe pausiert bis ${new Date(until).toLocaleTimeString()}`;
+  if (until === null) return 'Location sharing paused (indefinitely)';
+  return `Location sharing paused until ${new Date(until).toLocaleTimeString()}`;
 }
 
 function Line({ color, text }: { color: string; text: string }) {

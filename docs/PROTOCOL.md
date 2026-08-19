@@ -1,12 +1,11 @@
-# Relay-API (v1)
+# Relay API (v1)
 
-Basis-Pfad: `/v1`. Alle Requests und Responses sind JSON. Authentifizierung per
-`Authorization: Bearer <deviceToken>`, außer bei `/v1/health` und
+Base path: `/v1`. All requests and responses are JSON. Authentication uses
+`Authorization: Bearer <deviceToken>`, except for `/v1/health` and
 `/v1/devices/register`.
 
-Der Server kennt **keinen** Endpunkt, der Koordinaten, Routen, Geofences oder
-Statistiken entgegennimmt oder ausliefert. Alles unter `msg` ist für ihn ein
-undurchsichtiger Base64-Blob.
+The server has **no** endpoint that accepts or returns coordinates, routes,
+geofences, or statistics. Everything under `msg` is an opaque base64 blob to it.
 
 ## Health
 
@@ -30,7 +29,7 @@ GET /v1/health
 }
 ```
 
-## Registrierung
+## Registration
 
 ```http
 POST /v1/devices/register
@@ -38,50 +37,50 @@ POST /v1/devices/register
   "registrationToken": "optional" }
 ```
 
-Der Server prüft die Ed25519-Signatur über
-`"locshare-register-v1" || signPk || kxPk || ts` und ein ±10-Minuten-Fenster.
+The server verifies the Ed25519 signature over
+`"locshare-register-v1" || signPk || kxPk || ts` and a ±10-minute window.
 
 ```json
 { "deviceId": "K3M7Q-9XZ2T", "deviceToken": "…", "serverTime": 1766000000000 }
 ```
 
-Eine erneute Registrierung mit demselben `signPk` behält die `deviceId` und
-rotiert nur das Token (Reinstall), sodass eine bestehende Kopplung überlebt.
+Registering again with the same `signPk` keeps the `deviceId` and only rotates
+the token, so a reinstall does not break an existing pairing.
 
 ```http
 DELETE /v1/devices/me
 ```
 
-Löscht Gerät, Verbindung, offene Pairings und alle Queue-Einträge.
+Deletes the device, the link, any open pairings, and all queue entries.
 
 ## Pairing
 
-| Methode | Pfad | Zweck |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/v1/pair/request` | Anfrage mit `targetDeviceId`, `pairingNonce`, `sealedInit` |
-| `GET` | `/v1/pair/pending` | Eingehende Anfragen für dieses Gerät |
+| `POST` | `/v1/pair/request` | Request with `targetDeviceId`, `pairingNonce`, `sealedInit` |
+| `GET` | `/v1/pair/pending` | Incoming requests for this device |
 | `POST` | `/v1/pair/accept` | `pairingId` + `sealedAccept` |
-| `POST` | `/v1/pair/attempt-failed` | Verbrennt einen der 5 Code-Versuche |
-| `GET` | `/v1/pair/:id` | Status + beide versiegelte Pakete (nur Beteiligte) |
-| `POST` | `/v1/pair/confirm` | Nach dem Vergleich der Sicherheitsnummer |
-| `DELETE` | `/v1/pair/:id` | Abbrechen |
+| `POST` | `/v1/pair/attempt-failed` | Burns one of the 5 code attempts |
+| `GET` | `/v1/pair/:id` | Status plus both sealed packets (participants only) |
+| `POST` | `/v1/pair/confirm` | After the safety-number comparison |
+| `DELETE` | `/v1/pair/:id` | Cancel |
 
-Die Verbindung entsteht erst, wenn **beide** Seiten `confirm` aufgerufen haben.
-Ein Gerät kann immer nur in genau einer Verbindung stehen — das erzwingt die
-Datenbank über je einen Unique-Index auf beide Spalten von `links`.
+The link only comes into existence once **both** sides have called `confirm`. A
+device can be in exactly one link at a time, which the database enforces with a
+unique index on each of the two columns of `links`.
 
-## Verbindung
+## Link
 
 ```http
 GET    /v1/link      -> { deviceId, partnerDeviceId, paired }
-DELETE /v1/link      -> löscht Verbindung + alle Queue-Einträge beider Seiten
+DELETE /v1/link      -> deletes the link and all queue entries on both sides
 ```
 
-Nach `DELETE /v1/link` schlägt jeder Sendeversuch mit `409 not-paired` fehl. Eine
-automatische Wiederverbindung gibt es nicht; nötig ist ein vollständig neues
-Pairing mit neuem Code und neuem Sicherheitsnummer-Vergleich.
+After `DELETE /v1/link` every send attempt fails with `409 not-paired`. There is
+no automatic reconnect. You need a full new pairing with a new code and a new
+safety-number comparison.
 
-## Nachrichten
+## Messages
 
 ```http
 POST /v1/messages
@@ -90,22 +89,21 @@ POST /v1/messages
            "nonce": "b64(24)", "ct": "b64" } }
 ```
 
-Der Server prüft ausschließlich das Framing (Feldtypen, Nonce-Länge,
-Größenlimit) und ob `to` der eingetragene Partner ist. Läuft die Queue über,
-werden die **ältesten** Blobs verworfen — bei Standortdaten ist das Neueste das
-Relevante.
+The server checks only the framing (field types, nonce length, size limit) and
+whether `to` is the registered partner. When the queue overflows it drops the
+**oldest** blobs, since for location data the newest is the one that matters.
 
 ```http
 GET  /v1/messages?wait=25&limit=50
 POST /v1/messages/ack   { "ids": ["…"] }
 ```
 
-`wait` öffnet einen Long Poll (max. `maxLongPollSeconds`), der sofort
-zurückkehrt, sobald etwas eintrifft. Das ersetzt FCM/APNs — Google und Apple
-erfahren dadurch nichts über die Kommunikation. Bestätigte Blobs werden sofort
-gelöscht, unbestätigte spätestens nach `messageTtlSeconds`.
+`wait` opens a long poll (up to `maxLongPollSeconds`) that returns as soon as
+something arrives. This replaces FCM and APNs, so Google and Apple learn nothing
+about the communication. Acknowledged blobs are deleted immediately,
+unacknowledged ones after `messageTtlSeconds` at the latest.
 
-## Nutzlasten (nur innerhalb des AEAD sichtbar)
+## Payloads (visible only inside the AEAD)
 
 ```ts
 { t: 'loc',    fix: LocationFix, backlog?: LocationFix[] }
@@ -114,18 +112,18 @@ gelöscht, unbestätigte spätestens nach `messageTtlSeconds`.
 { t: 'unpair' }
 ```
 
-`LocationFix`: `lat`, `lon`, `ts`, `acc` und optional `speed`, `heading`, `alt`,
-`altAcc`, `battery`, `charging`, `motion`, `manual`.
+`LocationFix`: `lat`, `lon`, `ts`, `acc`, and optionally `speed`, `heading`,
+`alt`, `altAcc`, `battery`, `charging`, `motion`, `manual`.
 
-## Fehlercodes
+## Error codes
 
-| Status | `error` | Bedeutung |
+| Status | `error` | Meaning |
 | --- | --- | --- |
-| 400 | `invalid-field`, `bad-signature`, `timestamp-out-of-range` | Eingabe abgelehnt |
-| 401 | `unauthorised` | Token fehlt oder ist ungültig |
-| 403 | `not-your-pairing`, `not-your-partner`, `registration-closed` | Zugriff verweigert |
+| 400 | `invalid-field`, `bad-signature`, `timestamp-out-of-range` | Input rejected |
+| 401 | `unauthorised` | Token missing or invalid |
+| 403 | `not-your-pairing`, `not-your-partner`, `registration-closed` | Access denied |
 | 404 | `unknown-device`, `pairing-not-found` | |
-| 409 | `already-paired`, `not-paired`, `pairing-not-accepted` | Zustandskonflikt |
+| 409 | `already-paired`, `not-paired`, `pairing-not-accepted` | State conflict |
 | 410 | `pairing-expired` | |
 | 413 | `payload-too-large` | |
 | 429 | `rate-limited`, `too-many-attempts`, `too-many-open-pairings` | |

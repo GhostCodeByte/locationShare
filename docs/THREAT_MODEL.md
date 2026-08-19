@@ -1,89 +1,83 @@
-# Bedrohungsmodell
+# Threat model
 
-## Schutzziel
+## The goal
 
-Zwei Menschen teilen dauerhaft ihren Standort miteinander. Niemand sonst — auch
-nicht der Betreiber des Servers — soll erfahren, **wo** sie sind oder waren.
+Two people share their location with each other continuously. Nobody else, the
+server operator included, should learn **where** they are or have been.
 
-## Angreifer und was sie erreichen können
+## Attackers and what they can achieve
 
-### 1. Der Server-Betreiber (oder wer den Server übernimmt)
+### 1. The server operator (or whoever takes over the server)
 
-**Kann:** sehen, welche zwei Geräte-IDs wann wie viele Pakete austauschen; die
-Quell-IPs sehen; Pakete verzögern, verwerfen oder wiedereinspielen; die
-Registrierung sperren.
+**Can:** see which two device IDs exchange how many packets and when; see the
+source IPs; delay, drop, or replay packets; close registration.
 
-**Kann nicht:** Standorte lesen. Der Root-Key entsteht aus einem X25519-DH, der
-mit dem Pairing-Code verknüpft ist; beides sieht der Server nie. In der
-Datenbank existiert keine Spalte, die Koordinaten aufnehmen könnte — die
-Testsuite prüft das explizit
-([`server/test/relay.test.ts`](../server/test/relay.test.ts), Abschnitt
+**Cannot:** read locations. The root key comes out of an X25519 DH tied to the
+pairing code, and the server sees neither. The database has no column that could
+hold a coordinate, and the test suite checks that explicitly
+([`server/test/relay.test.ts`](../server/test/relay.test.ts), section
 *zero knowledge guarantees*).
 
-**Kann nicht:** alte Pakete unbemerkt wiedereinspielen. Zähler-Fenster und
-Zeitstempelprüfung laufen auf dem Empfängergerät.
+**Cannot:** replay old packets unnoticed. The counter window and the timestamp
+check run on the receiving device.
 
-**Kann nicht:** sich beim Pairing dazwischenschalten, ohne aufzufliegen — die
-Sicherheitsnummern beider Geräte würden auseinanderlaufen.
+**Cannot:** sit in the middle during pairing without being caught. The two
+safety numbers would diverge.
 
-### 2. Netzwerkbeobachter
+### 2. Network observers
 
-Bei HTTPS: sieht Zeitpunkte und Paketgrößen, nicht die Inhalte. Bei
-Zertifikat-Pinning kann er auch mit einem gefälschten CA-Zertifikat nichts
-aufbrechen.
+With HTTPS: they see timings and packet sizes, not contents. With certificate
+pinning, even a forged CA certificate gets them nowhere.
 
-Ohne TLS (die ausdrücklich abzuwählende VPN-Ausnahme): sieht Geräte-IDs und
-Ciphertexte, weiterhin keine Standorte.
+Without TLS (the VPN exception you have to opt into explicitly): they see device
+IDs and ciphertexts, still no locations.
 
-### 3. Aktiver MITM während des Pairings
+### 3. An active MITM during pairing
 
-Muss den 10-Zeichen-Code kennen, um die versiegelten Identitätspakete zu
-fälschen. Gelingt ihm das (etwa durch Offline-Brute-Force eines mitgeschnittenen
-Pakets), scheitert er trotzdem am Vergleich der Sicherheitsnummer — sofern die
-Nutzer ihn wirklich durchführen. Deshalb ist dieser Schritt nicht
-überspringbar und die App erklärt ihn im Klartext.
+They need the 10-character code to forge the sealed identity packets. Even if
+they get it, say by brute-forcing a captured packet offline, they still fail at
+the safety-number comparison, as long as the users actually perform it. That is
+why the step cannot be skipped and the app spells out why it matters.
 
-### 4. Dritter, der sich einklinken will
+### 4. A third party trying to join
 
-Ein Gerät kann in genau einer Verbindung stehen; der Versuch, ein bereits
-gekoppeltes Gerät anzufragen, wird mit `409` abgelehnt. Nachrichten an ein
-Nicht-Partner-Gerät werden mit `403` verworfen. Selbst wenn ein Blob durchkäme,
-wäre er ohne Root-Key unbrauchbar.
+A device can be in exactly one link. Requesting an already-paired device gets a
+`409`. Messages to a non-partner device get a `403`. Even if a blob did get
+through, it would be useless without the root key.
 
-### 5. Wer das Telefon in die Hand bekommt
+### 5. Whoever gets hold of the phone
 
-Bei **gesperrtem** Gerät: Schlüssel liegen im OS-Keystore
-(`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), die Verlaufsdatenbank ist mit SQLCipher
-verschlüsselt, der Schlüssel ebenfalls im Keystore. Backups sind auf beiden
-Plattformen ausgeschlossen (`allowBackup=false`, ThisDeviceOnly).
+On a **locked** device: the keys sit in the OS keystore
+(`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), the history database is encrypted with
+SQLCipher, and its key is in the keystore too. Both platforms exclude backups
+(`allowBackup=false`, ThisDeviceOnly).
 
-Bei **entsperrtem** Gerät oder Root/Jailbreak: verloren. Dagegen kann diese App
-nichts tun. Gegenmaßnahme des Nutzers: kurze Aufbewahrungsdauer (Standard
-7 Tage) oder `nie`.
+On an **unlocked** device, or with root or a jailbreak: lost. This app can do
+nothing about that. What the user can do is keep retention short (7 days by
+default) or set it to `never`.
 
-### 6. Google und Apple
+### 6. Google and Apple
 
-Werden nicht als Zustellweg verwendet: keine Push-Dienste, keine Google-Play-
-Services-Standort-API, keine Google-/Mapbox-Karten. Benachrichtigungen sind
-ausschließlich lokal, die Zustellung läuft über Long Polling gegen den eigenen
-Server.
+Neither is a delivery path: no push services, no Google Play Services location
+API, no Google or Mapbox maps. Notifications are strictly local, and delivery
+runs over long polling against your own server.
 
-## Bewusste Nicht-Ziele
+## Deliberate non-goals
 
-* **Verbergen, *dass* kommuniziert wird.** Kein Cover Traffic, kein Padding, kein
-  Onion Routing.
-* **Schutz gegen Verweigerung des Dienstes.** Wer den Server abschaltet,
-  verhindert Standortaustausch. Die App puffert lokal und sendet später nach.
-* **Forward Secrecy gegen Root-Key-Diebstahl.** Siehe [CRYPTO.md](CRYPTO.md).
-* **Verstecktes Tracking.** Gibt es nicht — und das ist eine
-  Sicherheitseigenschaft, keine Lücke: Android zeigt dauerhaft eine
-  Foreground-Service-Benachrichtigung, iOS den Standortindikator, und der eigene
-  Freigabestatus steht permanent auf der Karte.
+* **Hiding *that* communication happens.** No cover traffic, no padding, no
+  onion routing.
+* **Protection against denial of service.** Shut down the server and location
+  exchange stops. The app buffers locally and sends later.
+* **Forward secrecy against root-key theft.** See [CRYPTO.md](CRYPTO.md).
+* **Hidden tracking.** There is none, and that is a security property rather
+  than a gap. Android keeps a foreground-service notification on screen, iOS
+  shows the location indicator, and your own sharing status sits permanently on
+  the map.
 
-## Was der Betreiber selbst tun muss
+## What the operator has to do
 
-* Server aktuell halten, `REGISTRATION_OPEN=false` setzen, sobald beide Telefone
-  registriert sind.
-* Bei Domain-Betrieb: gültiges TLS-Zertifikat, sonst Pinning verwenden.
-* Backups des Servers sind unnötig — er enthält nur kurzlebige Ciphertexte. Ein
-  Verlust kostet höchstens eine Neuregistrierung.
+* Keep the server updated and set `REGISTRATION_OPEN=false` once both phones are
+  registered.
+* On a domain: use a valid TLS certificate, or use pinning instead.
+* Server backups are unnecessary. It holds only short-lived ciphertexts, and
+  losing it costs one re-registration at most.

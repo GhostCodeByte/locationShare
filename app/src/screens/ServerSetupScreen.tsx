@@ -39,12 +39,12 @@ export function ServerSetupScreen({ onDone, intro }: { onDone?: () => void; intr
       const client = new RelayClient(config());
       const health = await client.health();
       setResult(
-        `OK – ${health.name}, API v${health.apiVersion}. Nachrichten werden nach ${Math.round(
+        `OK - ${health.name}, API v${health.apiVersion}. Messages are deleted after ${Math.round(
           health.limits.messageTtlSeconds / 3600,
-        )} h gelöscht.`,
+        )} h.`,
       );
     } catch (err) {
-      setResult(`Fehler: ${(err as Error).message}`);
+      setResult(`Error: ${(err as Error).message}`);
     } finally {
       setTesting(false);
     }
@@ -54,7 +54,7 @@ export function ServerSetupScreen({ onDone, intro }: { onDone?: () => void; intr
     try {
       parseServerUrl(baseUrl);
     } catch (err) {
-      Alert.alert('Adresse ungültig', (err as Error).message);
+      Alert.alert('Invalid address', (err as Error).message);
       return;
     }
     await setServer(config());
@@ -65,25 +65,25 @@ export function ServerSetupScreen({ onDone, intro }: { onDone?: () => void; intr
     <Screen>
       {intro}
       <Card>
-        <Title>Eigener Server</Title>
+        <Title>Your own server</Title>
         <Body muted>
-          Die App funktioniert nur mit einem Server, den du selbst betreibst. Der Server sieht ausschließlich
-          verschlüsselte Pakete – niemals Positionen.
+          The app only works with a server you run yourself. That server sees encrypted packets and nothing
+          else, never a position.
         </Body>
         <Field
-          label="Adresse"
+          label="Address"
           value={baseUrl}
           onChangeText={setBaseUrl}
-          placeholder="https://relay.example.org  oder  https://192.168.1.50:8443"
+          placeholder="https://relay.example.org  or  https://192.168.1.50:8443"
           keyboardType="url"
         />
       </Card>
 
       <Card>
-        <Title>Zertifikat-Pinning</Title>
+        <Title>Certificate pinning</Title>
         <Body muted>
-          Für selbstsignierte Zertifikate im eigenen Netz oder VPN. Den SHA-256-Fingerprint gibt
-          `server/scripts/gen-cert.sh` aus. Mehrere Werte durch Zeilenumbruch trennen.
+          For self-signed certificates on your own network or VPN. `server/scripts/gen-cert.sh` prints the
+          SHA-256 fingerprint. Separate multiple values with a line break.
         </Body>
         <Field
           label="SHA-256 Public-Key-Fingerprints"
@@ -94,27 +94,27 @@ export function ServerSetupScreen({ onDone, intro }: { onDone?: () => void; intr
       </Card>
 
       <Card>
-        <Title>Ausnahmen</Title>
+        <Title>Exceptions</Title>
         <ToggleRow
-          label="Unverschlüsseltes HTTP erlauben"
+          label="Allow unencrypted HTTP"
           value={allowInsecureHttp}
           onChange={setAllowInsecureHttp}
         />
         <Body muted>
-          Nur sinnvoll, wenn der Server ausschließlich über ein WireGuard-/Tailscale-Netz erreichbar ist. Die
-          Ende-zu-Ende-Verschlüsselung bleibt in jedem Fall aktiv – ohne TLS sieht ein Netzwerkbeobachter aber, wann
-          und wie oft ihr Daten austauscht.
+          Only worth it if the server is reachable through a WireGuard or Tailscale network alone. End-to-end
+          encryption stays on either way, but without TLS a network observer sees when and how often you exchange
+          data.
         </Body>
       </Card>
 
       <Card>
-        <Title>Verbindung testen</Title>
+        <Title>Test the connection</Title>
         <Button title="Test" variant="secondary" onPress={() => void test()} busy={testing} />
         {result && <Body style={{ color: result.startsWith('OK') ? t.success : t.danger }}>{result}</Body>}
       </Card>
 
-      <Row label="Aktuell gespeichert" value={settings.server.baseUrl || '– keiner –'} />
-      <Button title="Speichern" onPress={() => void save()} disabled={baseUrl.trim().length === 0} />
+      <Row label="Currently saved" value={settings.server.baseUrl || '- none -'} />
+      <Button title="Save" onPress={() => void save()} disabled={baseUrl.trim().length === 0} />
     </Screen>
   );
 }

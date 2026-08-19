@@ -29,10 +29,10 @@ export async function requestBackgroundPermission(): Promise<boolean> {
   const granted = await PermissionsAndroid.request(
     'android.permission.ACCESS_BACKGROUND_LOCATION' as never,
     {
-      title: 'Standort im Hintergrund',
+      title: 'Background location',
       message:
-        'Damit dein Standort auch bei geschlossener App geteilt werden kann, wird die Berechtigung "Immer zulassen" benötigt.',
-      buttonPositive: 'Weiter',
+        'Sharing your location while the app is closed needs the "Allow all the time" permission.',
+      buttonPositive: 'Continue',
     },
   );
   return granted === PermissionsAndroid.RESULTS.GRANTED;
